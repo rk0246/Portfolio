@@ -3,6 +3,14 @@
   import BrandIcon from "$lib/components/BrandIcon.svelte";
   import Icon from "$lib/components/Icon.svelte";
   import { site } from "$data/site";
+  import posthog from "posthog-js";
+
+  const openEmail = () => {
+    if (posthog.__loaded) posthog.capture("contact_email_opened");
+  };
+  const openSocialProfile = (platform) => {
+    if (posthog.__loaded) posthog.capture("social_profile_opened", { platform });
+  };
 </script>
 
 <svelte:head><title>{`Contact — ${site.name}`}</title></svelte:head>
@@ -13,6 +21,7 @@
 >
   <a
     href="mailto:{site.email}"
+    onclick={openEmail}
     class="group inline-flex items-baseline gap-3 type-ui
       text-[clamp(1.5rem,5vw,2.75rem)] tracking-tight
       transition-colors duration-200 hover:text-red"
@@ -39,6 +48,7 @@
             href={social.href}
             target="_blank"
             rel="noreferrer noopener"
+            onclick={() => openSocialProfile(social.label)}
             class="group flex items-baseline justify-between gap-4 py-4
               transition-colors hover:text-red"
           >

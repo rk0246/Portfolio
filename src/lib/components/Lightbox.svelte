@@ -13,6 +13,7 @@
   import { createMutation } from "@tanstack/svelte-query";
   import Icon from "./Icon.svelte";
   import PhotoCredit from "./PhotoCredit.svelte";
+  import posthog from "posthog-js";
 
   let { photos, index, onClose, onIndex } = $props();
 
@@ -48,6 +49,13 @@
         document.body.appendChild(a);
         a.click();
         a.remove();
+        if (posthog.__loaded) {
+          posthog.capture("photo_downloaded");
+          posthog.logger.info("photo download started", {
+            event: "photo_downloaded",
+            download_started: true,
+          });
+        }
         // Released on a later tick. Revoking in the same one has historically
         // cancelled the download in Safari before it starts.
         setTimeout(() => URL.revokeObjectURL(href), 10_000);

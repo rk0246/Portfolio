@@ -6,5 +6,6 @@ export default {
     adapter: adapter(),
     // data/ stays at the repo root: scripts/photos.mjs writes into it.
     alias: { $data: "data" },
+    paths: { relative: false },
   },
 };

@@ -6,6 +6,8 @@
    * video — a real embed is roughly a megabyte of third-party JS *per player*,
    * and this page shows several at once. Until then it is one static JPEG.
    */
+  import posthog from "posthog-js";
+
   let { id, title, priority = false } = $props();
 
   /* maxresdefault only exists for videos uploaded at 1080p+ — older or SD
@@ -16,6 +18,18 @@
   let playing = $state(false);
   let sizeStep = $state(0);
   const thumbSize = $derived(THUMB_SIZES[sizeStep]);
+
+  function play() {
+    const placement = priority ? "featured" : "gallery";
+    playing = true;
+    if (posthog.__loaded) {
+      posthog.capture("video_played", { placement });
+      posthog.logger.info("youtube video playback started", {
+        event: "video_played",
+        placement,
+      });
+    }
+  }
 </script>
 
 <div class="relative aspect-video overflow-hidden rounded-xl border border-border bg-fill">
@@ -30,7 +44,7 @@
   {:else}
     <button
       type="button"
-      onclick={() => (playing = true)}
+      onclick={play}
       aria-label="Play: {title}"
       class="group absolute inset-0 h-full w-full cursor-pointer"
     >
