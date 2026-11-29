@@ -24,7 +24,7 @@
 
 <svelte:head><title>{`Privacy — ${site.name}`}</title></svelte:head>
 
-<PageShell title="Privacy" lede="The short version: anonymous analytics, nothing sold, no ads.">
+<PageShell title="Privacy">
   <div class="space-y-8">
     {#each sections as section (section.heading)}
       <section>
