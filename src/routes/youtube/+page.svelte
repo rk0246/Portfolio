@@ -5,6 +5,11 @@
   import { youtube } from "$data/youtube";
   import { site } from "$data/site";
   import { formatCount } from "$lib/format";
+  import posthog from "posthog-js";
+
+  const openYoutubeChannel = () => {
+    if (posthog.__loaded) posthog.capture("youtube_channel_opened");
+  };
 
   let { data } = $props();
   const { featured, videos, stats } = $derived(data);
@@ -84,6 +89,7 @@
       href={youtube.channelUrl}
       target="_blank"
       rel="noreferrer noopener"
+      onclick={openYoutubeChannel}
       class="inline-flex items-center gap-2 rounded-xl bg-red px-5 py-3 type-ui text-white transition-[transform,box-shadow] duration-200
         ease-[var(--ease-tile)] hover:-translate-y-0.5
         hover:shadow-[0_12px_24px_rgba(193,18,31,0.28)]"

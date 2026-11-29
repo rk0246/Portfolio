@@ -47,3 +47,4 @@ yarn-error.log*
 
 # local Claude Code permissions — machine-specific, not for a public repo
 /.claude
+.env

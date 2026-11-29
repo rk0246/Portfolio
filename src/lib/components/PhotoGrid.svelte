@@ -15,6 +15,7 @@
   import { displayLocation } from "$lib/locations";
   import { pushState, replaceState } from "$app/navigation";
   import { page } from "$app/state";
+  import posthog from "posthog-js";
 
   const ALL = "all";
 
@@ -47,6 +48,24 @@
 
   function select(slug) {
     active = slug;
+    if (posthog.__loaded) {
+      posthog.capture("photo_location_filter_selected", {
+        filter_type: slug === ALL ? "all" : "location",
+        result_count:
+          slug === ALL ? photos.length : photos.filter((photo) => photo.location === slug).length,
+      });
+    }
+  }
+
+  function openPhoto(index) {
+    if (posthog.__loaded) {
+      posthog.capture("photo_viewed");
+      posthog.logger.info("photo lightbox opened", {
+        event: "photo_viewed",
+        visible_photo_count: shown.length,
+      });
+    }
+    pushState("", { photo: keyOf(index) });
   }
 
   // No right-click "Save image", drag-to-desktop, or iOS long-press save on the
@@ -111,7 +130,7 @@
          masonry keeps every photo at its true aspect ratio without cropping. -->
     <div class="columns-1 gap-4 sm:columns-2 lg:columns-3 xl:columns-4">
       {#each shown as photo, i (photo.id ?? photo.src)}
-        <PhotoFrame {photo} priority={i < 2} onOpen={() => pushState("", { photo: keyOf(i) })} />
+        <PhotoFrame {photo} priority={i < 2} onOpen={() => openPhoto(i)} />
       {/each}
     </div>
 
