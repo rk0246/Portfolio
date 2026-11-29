@@ -56,4 +56,8 @@
       {/each}
     </ul>
   </section>
+
+  <p class="mt-10 type-meta">
+    <a href="/privacy" class="underline hover:text-red">Privacy</a>
+  </p>
 </PageShell>
