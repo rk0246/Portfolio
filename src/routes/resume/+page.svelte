@@ -1,7 +1,7 @@
 <script>
   import PageShell from "$lib/components/PageShell.svelte";
   import Icon from "$lib/components/Icon.svelte";
-  import { education, experience, projectsAndAwards, skills } from "$data/resume";
+  import { education, experience, projects, skills } from "$data/resume";
   import { site } from "$data/site";
 
   const linkedin = site.socials.find((s) => s.label === "LinkedIn");
@@ -10,7 +10,7 @@
     type-ui transition-[border-color,color,transform] duration-200
     ease-[var(--ease-tile)] hover:-translate-y-0.5 hover:border-red hover:text-red`;
 
-  /* Experience and Projects & Awards are the same entry in two registers: a
+  /* Experience and Projects are the same entry in two registers: a
      dated meta line, the organisation as the title, the role under it, then
      bullets and tags. One snippet so the two sections can't drift apart. */
   const entries = [
@@ -26,8 +26,8 @@
       })),
     },
     {
-      heading: "Projects & Awards",
-      items: projectsAndAwards.map((item) => ({
+      heading: "Projects",
+      items: projects.map((item) => ({
         key: `${item.title}-${item.dates}`,
         meta: item.dates,
         title: item.title,

@@ -1,5 +1,5 @@
 /**
- * Résumé content, transcribed from the PDF in /public/resume.pdf.
+ * Résumé content, transcribed from the PDF in /static/resume.pdf.
  *
  * The page renders these four exports in the same order the PDF does —
  * education first, because that's the lead for a student résumé.
@@ -18,66 +18,66 @@ export const education = [
   {
     school: "Carnegie Mellon University",
     location: "Pittsburgh, PA",
-    degree: "B.S. Business Administration — Minor in Information Systems",
-    dates: "Expected December 2027",
-    honors: ["GPA 4.0"],
+    degree:
+      "B.S. Business Administration — Concentration in AI, Minor in Information Systems",
+    dates: "Expected May 2028",
+    honors: ["GPA 4.0/4.0", "Dean's List 2025, 2026"],
     coursework: [
       "Machine Learning for Business Analytics",
       "Database Design & Development",
-      "Finance",
+      "Methods for Statistics & Data Science",
+      "Optimization for Business",
+      "Multivariate Analysis",
+      "Advanced AI & Business Strategy",
     ],
-  },
-  {
-    school: "Los Osos High School",
-    location: "Rancho Cucamonga, CA",
-    dates: "August 2020 — May 2024",
-    honors: ["GPA 4.0 (UW) / 4.75 (W)", "1550 SAT"],
   },
 ];
 
 export const experience = [
   {
-    role: "Handshake AI Training",
-    company: "Handshake AI",
-    dates: "January 2026 — Present",
-    impact: [
-      "Evaluated and labeled hundreds of AI-generated images against quality and accuracy criteria to improve model training data for image generation systems.",
-      "Provided structured feedback on prompt-to-image outputs, helping refine model performance across style, composition, and realism benchmarks.",
-    ],
-    tags: ["Data Labeling", "Model Evaluation", "Image Generation"],
-  },
-  {
-    role: "Tech X Product Manager",
+    role: "Head of Product Strategy",
     company: "ScottyLabs",
+    location: "Pittsburgh, PA",
     dates: "June 2025 — Present",
     impact: [
-      "Serving as Product Manager for a developer team building standardized hackathon management software.",
-      "Identifying and implementing key features through market research, user testing, and competitor analysis.",
-      "Collaborating closely with developers to define product requirements, prioritize tasks, and ensure timely delivery.",
+      "Lead a 10-person product analytics and GTM team supporting 9–13 student tech projects each semester, using PostHog, user testing, and competitor analysis to guide product decisions.",
+      "Launched Terrier to 1,000+ students at TartanHacks, turning hundreds of feedback responses into 12 features.",
+      "Drove CMU Eats product and launch strategy, growing visitors by 34% across 4K monthly users.",
     ],
-    tags: ["Product Management", "Market Research", "User Testing", "PostHog"],
+    tags: ["Product Strategy", "GTM", "PostHog", "User Testing"],
+  },
+  {
+    role: "Handshake AI Fellow",
+    company: "Handshake AI",
+    location: "Remote",
+    dates: "January 2026 — Present",
+    impact: [
+      "Evaluated hundreds of AI-generated images for quality, accuracy, and realism to improve model training.",
+    ],
+    tags: ["Model Evaluation", "Image Generation"],
+  },
+  {
+    role: "Data Analyst and Consultant",
+    company: "Students Using Data for Social Good",
+    location: "Pittsburgh, PA",
+    dates: "January 2026 — May 2026",
+    impact: [
+      "Built a Power BI dashboard analyzing data from over 700 users to determine success rates for an online resume builder and job application tool.",
+      "Collaborated in a team of 4 to clean and merge 2,000+ rows across 7 spreadsheets into one unified dataset.",
+      "Translated dashboard results into verified success metrics nonprofit partners used to demonstrate impact.",
+    ],
+    tags: ["Power BI", "Data Cleaning", "Nonprofit"],
   },
   {
     role: "Marketing Intern",
     company: "Zeon Capital",
+    location: "Remote",
     dates: "April 2025 — June 2025",
     impact: [
-      "Created and managed social media content for a quantitative copy trading platform.",
-      "Developed campaigns that improved user engagement and brand visibility.",
-      "Gained hands-on knowledge of investing principles and financial markets.",
+      "Grew Instagram engagement by 300% through short-form video campaigns for a quant copy-trading platform.",
+      "Conducted market research and SWOT analysis on 5 competitor platforms to build a daily content calendar.",
     ],
-    tags: ["Social Media", "Content", "Campaigns"],
-  },
-  {
-    role: "Consulting Member, VP of Marketing",
-    company: "Tartan Marketing Association",
-    dates: "January 2025 — Present",
-    impact: [
-      "Leading a 3–6 person team to manage social media, merchandise, and video production.",
-      "Partnered with a local stand-up comedy club to boost sign-ups for their annual show.",
-      "Collaborated with a local conservatory to amplify awareness of their Climate Toolkit Initiative.",
-    ],
-    tags: ["Team Lead", "Social Media", "Video Production", "Consulting"],
+    tags: ["Short-form Video", "Market Research", "SWOT"],
   },
   {
     role: "Data Analysis and Accounting Intern",
@@ -91,35 +91,34 @@ export const experience = [
   },
 ];
 
-/** The PDF's "Projects & Awards" block. `note` is the honour, where there is
-    one — it renders in the accent next to the title. */
-export const projectsAndAwards = [
+/** The PDF's "Projects" block. An optional `note` (an honour) or `role`
+    renders under the title. */
+export const projects = [
   {
-    title: "Students Using Data for Social Good",
-    role: "Consultant",
-    dates: "May 2026",
+    title: "Spotify Listening Prediction",
+    dates: "October 2026",
     impact: [
-      "Built a Power BI dashboard analyzing data from over 700 users to determine success rates for an online resume builder and job application tool.",
-      "Delivered verifiable statistics to multiple nonprofit partners, supporting data-driven decisions and credibility claims.",
+      "Predicted song listening behavior for 1,960 users across 990 songs in Python, comparing random forest, k-NN, and PCA models.",
+      "Tuned hyperparameters with 5-fold cross-validation, reaching an out-of-sample AUC of 0.80 with random forest.",
     ],
-    tags: ["Power BI", "Dashboards", "Nonprofit"],
+    tags: ["Python", "Random Forest", "k-NN", "PCA"],
   },
   {
-    title: "HyperX DesignX Hackathon",
-    note: "2nd Place",
-    dates: "October 2022",
+    title: "LA Airbnb Market Analysis",
+    dates: "May 2026",
     impact: [
-      "Conceptualized an original headphone design for HyperX, a leading gaming peripheral company.",
-      "Developed a functional website and 3D product model within a 24-hour timeframe.",
+      "Built a SQLite database of 170k+ listings and 5.7M reviews from 4 quarterly snapshots of LA Airbnb data.",
+      "Wrote 15 SQL queries to track LA market trends, finding listings grew 10.3% and nightly prices rose 4.4%.",
+      "Identified listing success drivers, showing small hosts and short minimum stays drive higher occupancy.",
     ],
-    tags: ["Hackathon", "Industrial Design", "3D Modeling"],
+    tags: ["SQL", "SQLite", "Market Analysis"],
   },
   {
     title: "YouTube + Freelance Creator",
-    dates: "August 2023 — Present",
+    dates: "2020 — Present",
     impact: [
-      "Built and scaled a YouTube channel to 20K+ subscribers and 4M+ views through a data-driven content strategy.",
-      "Delivered paid photography and videography projects for startups, organizations, and local businesses, including a Y Combinator startup.",
+      "Built and scaled a YouTube channel to 20K+ subscribers and 4M+ views by analyzing CTR, retention, and view-duration data to optimize thumbnails, titles, and video structure.",
+      "Generated $5K+ in revenue from YouTube monetization and paid photo/video work for clients, including a YC startup.",
     ],
     tags: ["YouTube", "Photography", "Videography"],
   },
@@ -143,7 +142,9 @@ export const skills = [
     group: "Technical",
     items: [
       "Python",
-      "SQL",
+      "SQL (PostgreSQL)",
+      "MongoDB",
+      "R",
       "HTML",
       "CSS",
       "Photography",
