@@ -441,6 +441,9 @@ export function startPond(canvas) {
     const w = canvas.clientWidth;
     const h = canvas.clientHeight;
     if (!w || !h) return;
+    // Re-read on every resize: browser zoom changes it. Not once the slow-
+    // device fallback has pinned it to 1.
+    if (slowSteps < 2) dpr = Math.min(window.devicePixelRatio || 1, 2);
     const big = Math.abs(w - W) > 200 || Math.abs(h - H) > 200;
     const countChanged = w < 768 !== W < 768;
     W = w;
@@ -530,7 +533,19 @@ export function startPond(canvas) {
 
   /** Shade each cell by its slope toward a top-left light, then scale the
       little image up over the whole pond. */
-  function paintWater() {
+  function paintWater(reshade) {
+    // The surface only changes on a water tick (60 Hz); on the extra frames of
+    // a 120/144 Hz screen the last shading is drawn again as is.
+    if (reshade) shadeWater();
+    // "medium" (bilinear), not "high": "high" is a bicubic resample of the
+    // whole viewport every frame, which alone held a 2x screen at ~30 fps.
+    // On this already-smooth image the two differ by at most 3/255.
+    ctx.imageSmoothingEnabled = true;
+    ctx.imageSmoothingQuality = "medium";
+    ctx.drawImage(waterCanvas, -cell, -cell, gw * cell, gh * cell);
+  }
+
+  function shadeWater() {
     const { eps, hiGain, hiMax, shadeMax } = theme;
     const [hr, hg, hb] = theme.hi;
     const [sr, sg, sb] = theme.shade;
@@ -557,12 +572,6 @@ export function startPond(canvas) {
       }
     }
     waterCtx.putImageData(waterImg, 0, 0);
-    // "medium" (bilinear), not "high": "high" is a bicubic resample of the
-    // whole viewport every frame, which alone held a 2x screen at ~30 fps.
-    // On this already-smooth image the two differ by at most 3/255.
-    ctx.imageSmoothingEnabled = true;
-    ctx.imageSmoothingQuality = "medium";
-    ctx.drawImage(waterCanvas, -cell, -cell, gw * cell, gh * cell);
   }
 
   /* ----- food ----- */
@@ -1034,6 +1043,12 @@ export function startPond(canvas) {
   function frame(ts) {
     raf = 0;
     if (!running) return;
+    // Not laid out yet (a 0x0 embed): wait, or the first paint throws and the
+    // loop never restarts.
+    if (!W) {
+      raf = requestAnimationFrame(frame);
+      return;
+    }
     const dt = Math.min(0.05, last ? (ts - last) / 1000 : 0.016);
     last = ts;
     const now = performance.now();
@@ -1043,6 +1058,7 @@ export function startPond(canvas) {
     for (const k of koi) step(k, dt, time, now);
     stepHeat(dt);
 
+    let ticks = 0;
     if (waterOn()) {
       // Swimming koi stir the surface: a trough at the tail, a little at the head.
       for (const k of koi) {
@@ -1054,7 +1070,6 @@ export function startPond(canvas) {
       }
       // Fixed timestep, so wave speed doesn't depend on the refresh rate.
       waterAcc += dt;
-      let ticks = 0;
       while (waterAcc >= WATER_TICK && ticks < WATER_MAX_TICKS) {
         stepWater();
         waterAcc -= WATER_TICK;
@@ -1067,7 +1082,7 @@ export function startPond(canvas) {
     ctx.fillRect(0, 0, W, H);
     drawPellets();
     for (const k of koi) drawKoi(k);
-    if (waterOn()) paintWater();
+    if (waterOn()) paintWater(ticks > 0);
 
     // Too slow? First coarsen the water grid, then drop to 1x pixels.
     if (slowSteps < 2) {
@@ -1081,11 +1096,11 @@ export function startPond(canvas) {
             initWater();
             slowSteps = 1;
           } else {
+            slowSteps = 2; // before resize(), which re-reads dpr only below 2
             if (dpr > 1) {
               dpr = 1;
               resize();
             }
-            slowSteps = 2;
           }
         }
       }

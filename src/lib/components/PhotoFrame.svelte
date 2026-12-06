@@ -67,7 +67,7 @@
     <img
       src={photo.src}
       srcset={srcset(photo)}
-      sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, (max-width: 1280px) 33vw, 25vw"
+      sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, (max-width: 1280px) 33vw, 260px"
       alt={photo.alt}
       width={photo.width}
       height={photo.height}
@@ -86,7 +86,7 @@
         class="pointer-events-none absolute inset-x-0 bottom-0 flex flex-wrap gap-x-3
           bg-gradient-to-t from-black/70 via-black/35 to-transparent px-3 pb-2.5 pt-10
           type-data text-white opacity-0 transition-opacity duration-250
-          ease-[var(--ease-tile)] group-hover:opacity-100 group-focus-visible:opacity-100
+          ease-[var(--ease-tile)] group-hover:opacity-100 group-focus-within:opacity-100
           [@media(hover:none)]:opacity-100"
       >
         {#each settings as setting}

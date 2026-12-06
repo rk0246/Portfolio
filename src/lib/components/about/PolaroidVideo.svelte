@@ -2,7 +2,7 @@
   /**
    * A video styled like PolaroidImage: the same paper frame, tape, tilt and
    * caption, with the clip itself inside. It shows its poster frame until played
-   * and loads only metadata up front. Starts muted; the native controls unmute
+   * and loads nothing else until then. Starts muted; the native controls unmute
    * it, and bring keyboard and screen-reader support with them.
    *
    * `aria-label` carries the description, since <video> has no alt.
@@ -20,7 +20,7 @@
     controls
     muted
     playsinline
-    preload="metadata"
+    preload="none"
     aria-label={video.alt}
     class="block h-auto w-full bg-black"
   ></video>

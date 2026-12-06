@@ -13,6 +13,9 @@
  */
 export const youtube = {
   channelUrl: "https://youtube.com/@ryankimyt",
+  // Channel totals, typed in by hand (the API key only covers per-video stats).
+  subscribers: "20K+",
+  views: "4M+",
 
   featured: { id: "uX6K3eavmFA", title: "Squid Game Russian Roulette Scene on a $3.01 Budget" },
 

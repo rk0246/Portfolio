@@ -16,11 +16,15 @@
   let playing = $state(false);
   let sizeStep = $state(0);
   const thumbSize = $derived(THUMB_SIZES[sizeStep]);
+
+  // The play button is replaced by the player; keep keyboard focus on it.
+  const focusNow = (node) => node.focus();
 </script>
 
 <div class="relative aspect-video overflow-hidden rounded-xl border border-border bg-fill">
   {#if playing}
     <iframe
+      use:focusNow
       src="https://www.youtube.com/embed/{id}?autoplay=1"
       {title}
       allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
@@ -39,7 +43,13 @@
           src="https://img.youtube.com/vi/{id}/{thumbSize}.jpg"
           alt=""
           loading={priority ? "eager" : "lazy"}
+          fetchpriority={priority ? "high" : undefined}
           onerror={() => sizeStep++}
+          onload={(e) => {
+            // A missing size comes back as a 404 with a 120px grey image as
+            // its body, which fires load, not error.
+            if (e.currentTarget.naturalWidth <= 120) sizeStep++;
+          }}
           class="absolute inset-0 h-full w-full object-cover"
         />
       {/if}

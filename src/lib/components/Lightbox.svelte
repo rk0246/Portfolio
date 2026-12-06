@@ -10,7 +10,7 @@
    * dialog on open and returns to the thumbnail that opened it on close.
    */
   import { fade, scale } from "svelte/transition";
-  import { createMutation } from "@tanstack/svelte-query";
+  import { prefersReducedMotion } from "svelte/motion";
   import Icon from "./Icon.svelte";
   import PhotoCredit from "./PhotoCredit.svelte";
 
@@ -30,38 +30,55 @@
    * pointing at an object URL. A plain <a download href={unsplashUrl}> does not
    * work here — the download attribute is ignored on cross-origin hrefs.
    */
-  const download = createMutation(() => ({
-    mutationFn: async (p) => {
-      const src = p.download ?? p.full ?? p.src;
-      try {
-        // Tracking is required, but it is not the visitor's problem: a failed
-        // or rate-limited ping must never be the reason a download does not happen.
-        await fetch(`/api/unsplash/download/${p.id}`, { method: "POST" }).catch(() => {});
+  let downloading = $state(false);
+  async function download(p) {
+    if (downloading) return;
+    downloading = true;
+    const src = p.download ?? p.full ?? p.src;
+    try {
+      // Tracking is required, but it is not the visitor's problem: a failed
+      // or rate-limited ping must never be the reason a download does not happen.
+      await fetch(`/api/unsplash/download/${p.id}`, { method: "POST" }).catch(() => {});
 
-        // images.unsplash.com sends access-control-allow-origin: *.
-        const res = await fetch(src);
-        if (!res.ok) throw new Error(`image ${res.status}`);
-        const href = URL.createObjectURL(await res.blob());
-        const a = document.createElement("a");
-        a.href = href;
-        a.download = `ryan-kim-photography-${p.id}.jpg`;
-        document.body.appendChild(a);
-        a.click();
-        a.remove();
-        // Released on a later tick. Revoking in the same one has historically
-        // cancelled the download in Safari before it starts.
-        setTimeout(() => URL.revokeObjectURL(href), 10_000);
-      } catch {
-        // Hand them the image directly rather than failing silently.
-        window.open(src, "_blank", "noopener");
-      }
-    },
-  }));
+      // images.unsplash.com sends access-control-allow-origin: *.
+      const res = await fetch(src);
+      if (!res.ok) throw new Error(`image ${res.status}`);
+      const href = URL.createObjectURL(await res.blob());
+      const a = document.createElement("a");
+      a.href = href;
+      a.download = `ryan-kim-photography-${p.id}.jpg`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      // Released on a later tick. Revoking in the same one has historically
+      // cancelled the download in Safari before it starts.
+      setTimeout(() => URL.revokeObjectURL(href), 10_000);
+    } catch {
+      // Hand them the image directly rather than failing silently.
+      window.open(src, "_blank", "noopener");
+    } finally {
+      downloading = false;
+    }
+  }
 
   /** Scroll lock and focus, while open. */
   function dialog(node) {
     const returnFocus = document.activeElement;
     node.focus();
+
+    // Keep Tab inside the dialog: without this, Shift+Tab lands on a thumbnail
+    // behind the overlay. The listener goes away with the node.
+    node.addEventListener("keydown", (e) => {
+      if (e.key !== "Tab") return;
+      const items = node.querySelectorAll("button:not(:disabled), a[href]");
+      const first = items[0];
+      const last = items[items.length - 1];
+      const at = document.activeElement;
+      if (e.shiftKey ? at === first || at === node : at === last) {
+        e.preventDefault();
+        (e.shiftKey ? last : first)?.focus();
+      }
+    });
 
     // The page behind must not scroll under the overlay. Compensating for the
     // scrollbar's width keeps the layout from jumping as it disappears.
@@ -128,7 +145,7 @@
     aria-modal="true"
     aria-label={photo.caption || photo.alt || "Photograph"}
     tabindex="-1"
-    transition:fade={{ duration: 180 }}
+    transition:fade={{ duration: prefersReducedMotion.current ? 0 : 180 }}
     onclick={onClose}
     class="fixed inset-0 z-50 flex flex-col items-center justify-center gap-4
       bg-bg/95 p-4 backdrop-blur-sm outline-none sm:p-8"
@@ -136,10 +153,10 @@
     <div class="absolute right-3 top-3 flex items-center gap-1 sm:right-5 sm:top-5">
       <span class="mr-2 type-data">{index + 1} / {photos.length}</span>
       {@render control(
-        download.isPending ? "Preparing download…" : "Download photo",
-        () => download.mutate(photo),
+        downloading ? "Preparing download…" : "Download photo",
+        () => download(photo),
         "download",
-        download.isPending,
+        downloading,
       )}
       {@render control("Close", onClose, "close")}
     </div>
@@ -156,7 +173,7 @@
     {#key photo.id ?? photo.src}
       <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_noninteractive_element_interactions -->
       <figure
-        in:scale={{ start: 0.98, duration: 200 }}
+        in:scale={{ start: 0.98, duration: prefersReducedMotion.current ? 0 : 200 }}
         onclick={(e) => e.stopPropagation()}
         class="flex max-h-full min-h-0 max-w-5xl flex-col items-center gap-4"
       >

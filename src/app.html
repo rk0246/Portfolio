@@ -3,15 +3,16 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <meta name="theme-color" media="(prefers-color-scheme: light)" content="#ffffff" />
-    <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#0a0a0a" />
+    <!-- Follows the site's own theme, not the OS: the script below and the
+         dock's toggle both set it. -->
+    <meta name="theme-color" content="#ffffff" />
     <link rel="icon" href="%sveltekit.assets%/favicon.ico" sizes="any" />
     <link rel="icon" href="%sveltekit.assets%/icon.png" type="image/png" />
     <link rel="apple-touch-icon" href="%sveltekit.assets%/apple-icon.png" />
     <!-- Applies the stored theme before first paint so dark users never get a
          white flash. Must stay inline and blocking. -->
     <script>
-      (function(){try{var t=localStorage.getItem("theme");if(t!=="dark"&&t!=="light")t="light";document.documentElement.dataset.theme=t}catch(e){document.documentElement.dataset.theme="light"}})()
+      (function(){var t="light";try{if(localStorage.getItem("theme")==="dark")t="dark"}catch(e){}document.documentElement.dataset.theme=t;if(t==="dark")document.querySelector('meta[name="theme-color"]').content="#0a0a0a"})()
     </script>
     %sveltekit.head%
   </head>

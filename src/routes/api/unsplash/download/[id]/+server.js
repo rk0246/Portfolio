@@ -22,17 +22,38 @@
  */
 
 import { env } from "$env/dynamic/private";
+import { isOwnPhoto } from "$lib/server/unsplash";
 
 export const prerender = false;
 
 /** Unsplash ids are short nanoid-style strings. */
 const PHOTO_ID = /^[A-Za-z0-9_-]{5,32}$/;
 
-export async function POST({ params }) {
+// Every ping spends the same hourly Unsplash budget the photo page needs.
+// shortcut: a per-instance ceiling, not a real rate limit; add a Vercel
+// Firewall rule on /api/unsplash/download/* if this is ever hit in earnest.
+const MAX_PINGS_PER_HOUR = 60;
+let windowStart = 0;
+let pings = 0;
+
+export async function POST({ params, request, url }) {
   const { id } = params;
 
   if (!PHOTO_ID.test(id)) {
     return new Response(null, { status: 400 });
+  }
+
+  // Browsers always send Origin on a POST, so another site cannot drive this.
+  if (request.headers.get("origin") !== url.origin) {
+    return new Response(null, { status: 403 });
+  }
+
+  if (Date.now() - windowStart > 3_600_000) {
+    windowStart = Date.now();
+    pings = 0;
+  }
+  if (++pings > MAX_PINGS_PER_HOUR) {
+    return new Response(null, { status: 429 });
   }
 
   const key = env.UNSPLASH_ACCESS_KEY;
@@ -41,12 +62,19 @@ export async function POST({ params }) {
     return new Response(null, { status: 500 });
   }
 
+  // Only this site's photos: the key must not count downloads for anyone else's.
+  if (!(await isOwnPhoto(id).catch(() => false))) {
+    return new Response(null, { status: 404 });
+  }
+
   try {
     const res = await fetch(`https://api.unsplash.com/photos/${id}/download`, {
       headers: {
         Authorization: `Client-ID ${key}`,
         "Accept-Version": "v1",
       },
+      // The visitor's download waits on this ping.
+      signal: AbortSignal.timeout(5000),
     });
 
     if (!res.ok) {

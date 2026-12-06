@@ -10,6 +10,8 @@
 export const site = {
   name: "Ryan Kim",
   role: "Business & AI, CMU",
+  /** Shown on the home page, /resume and /contact. Update it when it changes. */
+  status: "Open to summer 2027 internships",
   location: "Pittsburgh, PA",
   email: "rkim0246@gmail.com",
   resumePdf: "/resume.pdf",

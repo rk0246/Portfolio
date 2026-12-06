@@ -10,6 +10,10 @@
   const lastName = rest.join(" ");
 </script>
 
+<!-- Set here too, not only in the layout: without it the tab keeps the last
+     page's title after navigating back to Home. -->
+<svelte:head><title>{`${site.name} — ${site.role}`}</title></svelte:head>
+
 <!-- Decorative canvas behind everything; starts after hydration. -->
 <KoiPond />
 
@@ -34,6 +38,8 @@
         {/if}
       </a>
     </h1>
+    <!-- A glass pill so it stays readable with koi swimming underneath. -->
+    <p class="glass-pill mx-auto mt-4 w-fit px-4 py-1.5 text-center type-ui">{site.status}</p>
   </div>
 </IsoStage>
 

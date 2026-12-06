@@ -39,7 +39,7 @@
       if (entry) entry.count++;
       else byslug.set(photo.location, { slug: photo.location, name: photo.locationName, count: 1 });
     }
-    return [...byslug.values()].sort((a, b) => a.name.localeCompare(b.name));
+    return [...byslug.values()].sort((a, b) => a.name.localeCompare(b.name, "en")); // fixed locale: server and browser must agree
   });
 
   const shown = $derived(active === ALL ? photos : photos.filter((p) => p.location === active));

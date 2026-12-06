@@ -6,19 +6,18 @@
   let { data } = $props();
 </script>
 
-<svelte:head><title>{`Photography — ${site.name}`}</title></svelte:head>
+<svelte:head>
+  <title>{`Photography — ${site.name}`}</title>
+  <link rel="preconnect" href="https://images.unsplash.com" />
+</svelte:head>
 
 <PageShell
   wide
-  title="Photos"
+  title="Photography"
   lede={[
     "Shot mainly on a Sony a7 IV + 24-105mm f/4, 35mm f/1.8, 20mm f/1.8, 70-200mm f/2.8, and a Helios 44m-4.",
     "Click any photo to view it full screen.",
   ]}
 >
-  {#if data.error}
-    <p class="type-meta">{data.error}</p>
-  {:else}
-    <PhotoGrid photos={data.photos} />
-  {/if}
+  <PhotoGrid photos={data.photos} />
 </PageShell>

@@ -37,6 +37,7 @@
 /* Dark theme. Same two accents — only the neutrals move.
    html[data-theme] outranks :root, so these win regardless of source order. */
 html[data-theme="dark"] {
+  color-scheme: dark; /* scrollbars and native controls follow the theme */
   --color-bg: #0a0a0a;
   --color-surface: #121212;
   --color-text: #ffffff;

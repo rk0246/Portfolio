@@ -23,6 +23,7 @@
  * demo key cannot serve. See README.
  */
 
+import { dev } from "$app/environment";
 import { env } from "$env/dynamic/private";
 import { UNSPLASH_URL, UTM, withParams } from "../attribution";
 import { cached } from "./cache";
@@ -77,11 +78,11 @@ const LIGHTBOX_WIDTH = 2048;
  */
 const DOWNLOAD_WIDTH = 2048;
 
-/** Wide enough to blur up convincingly, small enough to inline. ~1.2 KB. */
+/** Wide enough to blur up convincingly, small enough to inline. */
 const BLUR_WIDTH = 16;
 
 /**
- * A tiny inlined JPEG for the grid's blur placeholder.
+ * A tiny inlined image for the grid's blur placeholder.
  *
  * It has to be a Data URL — pointing blurDataURL at a remote file would add the
  * very request the placeholder exists to paper over. Costs one CDN fetch per
@@ -96,12 +97,16 @@ async function blurDataUrl(url) {
     // placeholder to ~1.2 KB, which is what makes inlining one per photo
     // reasonable. The lightbox image below keeps its profile, where colour
     // accuracy is the entire point and 2.6 KB is noise.
-    const src = withParams(url, { w: BLUR_WIDTH, q: 35, fm: "jpg", fit: "max", cs: "tinysrgb" });
+    // The URL comes from the API response; only ever fetch the image CDN.
+    if (new URL(url).hostname !== "images.unsplash.com") return undefined;
+    // WebP: about a third of the JPEG's bytes at this size, and it is inlined
+    // twice per photo (markup and hydration data).
+    const src = withParams(url, { w: BLUR_WIDTH, q: 35, fm: "webp", fit: "max", cs: "tinysrgb" });
     return await cached(src, PHOTO_REVALIDATE, async () => {
-      const res = await fetch(src);
+      const res = await fetch(src, { signal: AbortSignal.timeout(8000) });
       if (!res.ok) throw new Error(`blur ${res.status}`); // not cached
       const bytes = Buffer.from(await res.arrayBuffer());
-      return `data:image/jpeg;base64,${bytes.toString("base64")}`;
+      return `data:image/webp;base64,${bytes.toString("base64")}`;
     });
   } catch {
     return undefined; // a missing placeholder is not worth failing the page over
@@ -128,6 +133,7 @@ async function fetchJson(path, url, key) {
       Authorization: `Client-ID ${key}`,
       "Accept-Version": "v1",
     },
+    signal: AbortSignal.timeout(8000),
   });
 
   if (!res.ok) {
@@ -250,7 +256,8 @@ function normalize(summary, detail, blur) {
     // rather than being looked up at render time.
     credit: {
       name: summary.user?.name || summary.user?.username || "Unknown",
-      profileUrl: summary.user?.links?.html
+      // Rendered as an href, so only an unsplash.com link is accepted.
+      profileUrl: summary.user?.links?.html?.startsWith("https://unsplash.com/")
         ? withParams(summary.user.links.html, UTM)
         : UNSPLASH_URL,
     },
@@ -289,7 +296,15 @@ async function listUserPhotos() {
     summaries.push(...batch);
     if (summaries.length >= MAX_PHOTOS || batch.length < PER_PAGE) break;
   }
-  return summaries.slice(0, MAX_PHOTOS === Infinity ? undefined : MAX_PHOTOS);
+  // Offset paging can repeat a photo if one is added or removed between pages,
+  // and a duplicate id would crash the keyed grid.
+  const unique = [...new Map(summaries.map((s) => [s.id, s])).values()];
+  return unique.slice(0, MAX_PHOTOS === Infinity ? undefined : MAX_PHOTOS);
+}
+
+/** True for a photo this site shows. Costs only the (cached) list call. */
+export async function isOwnPhoto(id) {
+  return (await listUserPhotos()).some((p) => p.id === id);
 }
 
 /**
@@ -324,9 +339,11 @@ export async function getPhotos() {
     const missingKey = err instanceof UnsplashError && err.message.includes("UNSPLASH_ACCESS_KEY");
     return {
       photos: [],
-      error: missingKey
-        ? "UNSPLASH_ACCESS_KEY is not set — add it to .env.local."
-        : "Could not reach Unsplash.",
+      // The setup hint is for the developer; visitors only get the plain line.
+      error:
+        missingKey && dev
+          ? "UNSPLASH_ACCESS_KEY is not set — add it to .env.local."
+          : "Could not reach Unsplash.",
     };
   }
 }

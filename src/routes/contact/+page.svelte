@@ -8,8 +8,11 @@
 <svelte:head><title>{`Contact — ${site.name}`}</title></svelte:head>
 
 <PageShell
-  title="Say hi"
-  lede="Feel free to reach out by email, or connect with me on LinkedIn!"
+  title="Contact"
+  lede={[
+    "Feel free to reach out by email, or connect with me on LinkedIn!",
+    `${site.status}.`,
+  ]}
 >
   <a
     href="mailto:{site.email}"

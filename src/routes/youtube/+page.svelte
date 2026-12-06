@@ -32,13 +32,25 @@
   {/if}
 {/snippet}
 
-<svelte:head><title>{`YouTube — ${site.name}`}</title></svelte:head>
+<svelte:head>
+  <title>{`YouTube — ${site.name}`}</title>
+  <link rel="preconnect" href="https://img.youtube.com" />
+</svelte:head>
 
 <PageShell
   wide
-  title="Video"
+  title="YouTube"
   lede="Shot-for-shot recreations of scenes from shows and movies on a $3.01 budget. Plus the occasional original short film whenever I feel inspired!"
 >
+  <dl class="mb-12 flex gap-10">
+    {#each [[youtube.subscribers, "subscribers"], [youtube.views, "views"]] as [value, label] (label)}
+      <div class="flex flex-col-reverse">
+        <dt class="mt-1 type-meta">{label}</dt>
+        <dd class="type-title tnum">{value}</dd>
+      </div>
+    {/each}
+  </dl>
+
   <section>
     <h2 class="type-eyebrow">Featured</h2>
     <article class="video-card group mt-5">

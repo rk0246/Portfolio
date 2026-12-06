@@ -24,7 +24,7 @@ export async function getVideoStats(ids) {
     const url = `${API}?part=statistics&id=${ids.slice(i, i + 50).join(",")}&key=${key}`;
     try {
       const data = await cached(url, REVALIDATE, async () => {
-        const res = await fetch(url);
+        const res = await fetch(url, { signal: AbortSignal.timeout(8000) });
         if (!res.ok) throw new Error(`youtube ${res.status}`); // not cached
         return res.json();
       });

@@ -17,7 +17,7 @@
     },
     {
       heading: "Opting out",
-      body: "Blocking cookies or using a tracker blocker stops PostHog from recording your visit. The site works the same either way.",
+      body: "Using a tracker blocker or turning on your browser's Do Not Track setting stops PostHog from recording your visit. The site works the same either way.",
     },
   ];
 </script>

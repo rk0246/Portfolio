@@ -59,14 +59,14 @@
 <svelte:head><title>{`Resume — ${site.name}`}</title></svelte:head>
 
 <PageShell
-  title="Work"
+  title="Resume"
   lede={[
-    "Studying Business Administration and AI at Carnegie Mellon, with experience spanning product, marketing, and data.",
+    `Studying Business Administration and AI at Carnegie Mellon, with experience spanning product, marketing, and data. ${site.status}.`,
     "The PDF below has the same content, if you'd rather read or print it that way.",
   ]}
 >
   <div class="flex flex-wrap items-center gap-3">
-    <a href={site.resumePdf} download class={buttonClass}>
+    <a href={site.resumePdf} download="Ryan-Kim-Resume.pdf" class={buttonClass}>
       <Icon name="download" size={15} />
       Download résumé (PDF)
     </a>
