@@ -5,8 +5,11 @@
    * Nothing from youtube.com is requested until the user actually asks for the
    * video — a real embed is roughly a megabyte of third-party JS *per player*,
    * and this page shows several at once. Until then it is one static JPEG.
+   *
+   * `featured` is the big one at the top of the page: its thumbnail loads
+   * first, it gets the red play disc, and on phones it runs edge to edge.
    */
-  let { id, title, priority = false } = $props();
+  let { id, title, featured = false } = $props();
 
   /* maxresdefault only exists for videos uploaded at 1080p+ — older or SD
      uploads 404 on it. Walk down to hqdefault, which YouTube generates for
@@ -21,7 +24,12 @@
   const focusNow = (node) => node.focus();
 </script>
 
-<div class="relative aspect-video overflow-hidden rounded-xl border border-border bg-fill">
+<!-- The focus ring sits on this box because its overflow would clip one drawn
+     on the button. -->
+<div
+  class="relative aspect-video overflow-hidden bg-fill outline-offset-3 outline-red
+    has-[button:focus-visible]:outline-2 {featured ? 'sm:rounded-lg' : 'rounded-lg'}"
+>
   {#if playing}
     <iframe
       use:focusNow
@@ -36,14 +44,14 @@
       type="button"
       onclick={() => (playing = true)}
       aria-label="Play: {title}"
-      class="group absolute inset-0 h-full w-full cursor-pointer"
+      class="absolute inset-0 h-full w-full cursor-pointer outline-none"
     >
       {#if thumbSize}
         <img
           src="https://img.youtube.com/vi/{id}/{thumbSize}.jpg"
           alt=""
-          loading={priority ? "eager" : "lazy"}
-          fetchpriority={priority ? "high" : undefined}
+          loading={featured ? "eager" : "lazy"}
+          fetchpriority={featured ? "high" : undefined}
           onerror={() => sizeStep++}
           onload={(e) => {
             // A missing size comes back as a 404 with a 120px grey image as
@@ -54,20 +62,17 @@
         />
       {/if}
 
-      <!-- Overlay covering the whole thumbnail, centring the circle with grid —
-           no percentage offsets or translates to drift. -->
-      <span class="absolute inset-0 grid place-items-center">
-        <span
-          class="grid aspect-square w-14 shrink-0 place-items-center rounded-full bg-red
-            text-white shadow-lg transition-transform duration-250 ease-[var(--ease-tile)]
-            group-hover:scale-110 md:w-16"
-        >
-          <!-- 40% of the circle. The path sits right of the viewBox centre on
-               purpose (the usual optical nudge for a right-pointing triangle). -->
-          <svg viewBox="0 0 24 24" aria-hidden="true" class="block w-2/5" fill="currentColor">
-            <path d="M8.5 5.5 L8.5 18.5 L19 12 Z" />
-          </svg>
-        </span>
+      <!-- Bottom left, clear of the faces and the titles in the thumbnails. -->
+      <span
+        class="absolute grid place-items-center text-white {featured
+          ? 'bottom-4 left-4 h-12 w-12 rounded-full bg-red sm:bottom-6 sm:left-6'
+          : 'bottom-2 left-2 h-6 w-6 rounded-lg bg-black/70'}"
+      >
+        <!-- The path sits right of the viewBox centre on purpose (the usual
+             optical nudge for a right-pointing triangle). -->
+        <svg viewBox="0 0 24 24" aria-hidden="true" class="block w-1/2" fill="currentColor">
+          <path d="M8.5 5.5 L8.5 18.5 L19 12 Z" />
+        </svg>
       </span>
     </button>
   {/if}

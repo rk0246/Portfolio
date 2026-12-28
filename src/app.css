@@ -507,39 +507,6 @@ html[data-theme="dark"] .interest-tile:focus-visible {
   border-radius: 1rem;
 }
 
-/* /youtube: each video as a card, same surface as the about tiles. The
-   thumbnail's own border and corners give way to the card's. */
-.video-card {
-  overflow: hidden;
-  border: 1px solid var(--color-border);
-  border-radius: 1rem;
-  background: color-mix(in srgb, var(--color-text) 3%, var(--color-bg));
-  transition:
-    transform 220ms var(--ease-tile),
-    border-color 220ms var(--ease-tile),
-    box-shadow 220ms var(--ease-tile);
-}
-.video-card:hover,
-.video-card:focus-within {
-  transform: translateY(-4px);
-  border-color: var(--color-red);
-  box-shadow: 0 14px 30px rgba(0, 0, 0, 0.1);
-}
-html[data-theme="dark"] .video-card:hover,
-html[data-theme="dark"] .video-card:focus-within {
-  box-shadow: 0 14px 30px rgba(0, 0, 0, 0.5);
-}
-.video-card .aspect-video {
-  border: 0;
-  border-radius: 0;
-}
-@media (prefers-reduced-motion: reduce) {
-  .video-card:hover,
-  .video-card:focus-within {
-    transform: none;
-  }
-}
-
 /* Gaming: chips lift and turn accent one after another on hover. */
 .chip-lift {
   transition:
