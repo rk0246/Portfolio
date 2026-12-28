@@ -14,7 +14,7 @@ export function reveal(node, index = 0) {
       if (!entry.isIntersecting) return;
       io.disconnect();
       const delay = Math.min(index, 4) * 0.06;
-      node.style.transition = `opacity 0.5s cubic-bezier(0.4,0,0.2,1) ${delay}s, transform 0.5s cubic-bezier(0.4,0,0.2,1) ${delay}s`;
+      node.style.transition = `opacity 280ms var(--ease-tile) ${delay}s, transform 280ms var(--ease-tile) ${delay}s`;
       node.style.opacity = "1";
       node.style.transform = "none";
     },

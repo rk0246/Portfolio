@@ -10,6 +10,7 @@
    * dialog on open and returns to the thumbnail that opened it on close.
    */
   import { fade, scale } from "svelte/transition";
+  import { quintOut } from "svelte/easing"; // the same curve as --ease-tile
   import { prefersReducedMotion } from "svelte/motion";
   import Icon from "./Icon.svelte";
   import PhotoCredit from "./PhotoCredit.svelte";
@@ -145,7 +146,7 @@
     aria-modal="true"
     aria-label={photo.caption || photo.alt || "Photograph"}
     tabindex="-1"
-    transition:fade={{ duration: prefersReducedMotion.current ? 0 : 180 }}
+    transition:fade={{ duration: prefersReducedMotion.current ? 0 : 150 }}
     onclick={onClose}
     class="fixed inset-0 z-50 flex flex-col items-center justify-center gap-4
       bg-bg/95 p-4 backdrop-blur-sm outline-none sm:p-8"
@@ -173,7 +174,11 @@
     {#key photo.id ?? photo.src}
       <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_noninteractive_element_interactions -->
       <figure
-        in:scale={{ start: 0.98, duration: prefersReducedMotion.current ? 0 : 200 }}
+        in:scale={{
+          start: 0.98,
+          duration: prefersReducedMotion.current ? 0 : 280,
+          easing: quintOut,
+        }}
         onclick={(e) => e.stopPropagation()}
         class="flex max-h-full min-h-0 max-w-5xl flex-col items-center gap-4"
       >
@@ -187,7 +192,7 @@
           height={photo.fullHeight ?? photo.height}
           fetchpriority="high"
           style:background-image={photo.blurDataURL ? `url(${photo.blurDataURL})` : undefined}
-          class="max-h-[70vh] w-auto rounded-lg bg-cover object-contain"
+          class="max-h-[70vh] w-auto bg-cover object-contain"
         />
 
         <!-- The settings, labelled — this is the whole reason the bigger view

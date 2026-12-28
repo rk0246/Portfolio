@@ -9,13 +9,7 @@
 
 <PageShell wide>
   <h1 class="text-[clamp(1.5rem,7.6vw,5rem)] leading-tight font-semibold tracking-[-0.04em]">
-    <a
-      href="mailto:{site.email}"
-      class="inline-flex items-baseline gap-3 transition-colors hover:text-red"
-    >
-      {site.email}
-      <Icon name="arrowUpRight" size={22} />
-    </a>
+    <a href="mailto:{site.email}" class="transition-colors hover:text-red">{site.email}</a>
   </h1>
 
   <section

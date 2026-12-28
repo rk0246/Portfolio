@@ -54,7 +54,7 @@
   </div>
 
   <!-- Label — pointer-only affordance, so it stays off small screens. Rides the
-       magnified icon's top edge and pops up with a springy overshoot; the arrow
+       magnified icon's top edge and pops up; the arrow
        is a rotated square so it follows the pill's colour. -->
   <span
     aria-hidden="true"
@@ -65,7 +65,7 @@
       class="mb-3 block translate-y-2 scale-90 whitespace-nowrap rounded-lg bg-text
         px-2.5 py-1 type-ui text-[13px] text-bg opacity-0
         shadow-[0_6px_16px_rgba(0,0,0,0.18)] relative
-        transition-[opacity,transform] duration-200 ease-[cubic-bezier(0.34,1.56,0.64,1)]
+        transition-[opacity,transform] duration-150 ease-[var(--ease-tile)]
         group-hover:translate-y-0 group-hover:scale-100 group-hover:opacity-100
         group-focus-within:translate-y-0 group-focus-within:scale-100
         group-focus-within:opacity-100"

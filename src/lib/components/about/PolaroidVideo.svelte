@@ -7,11 +7,18 @@
    *
    * `aria-label` carries the description, since <video> has no alt.
    */
-  let { video, tilt } = $props();
+  let { video, tilt, tape } = $props();
 </script>
 
 <figure class="polaroid" style:--tilt="{tilt}deg">
-  <span aria-hidden="true" class="polaroid-tape"></span>
+  {#if tape}
+    <span
+      aria-hidden="true"
+      class="polaroid-tape"
+      style:--tape-x="{tape.x}%"
+      style:--tape-r="{tape.r}deg"
+    ></span>
+  {/if}
   <video
     src={video.src}
     poster={video.poster}

@@ -62,7 +62,7 @@
     onpointerenter={() => preload(photo.full)}
     onfocus={() => preload(photo.full)}
     aria-label="View {photo.caption || photo.alt || 'photo'} larger"
-    class="relative block w-full cursor-zoom-in overflow-hidden rounded-xl bg-fill"
+    class="relative block w-full cursor-zoom-in overflow-hidden bg-fill"
   >
     <img
       src={photo.src}
@@ -85,8 +85,8 @@
       <div
         class="pointer-events-none absolute inset-x-0 bottom-0 flex flex-wrap gap-x-3
           bg-gradient-to-t from-black/70 via-black/35 to-transparent px-3 pb-2.5 pt-10
-          type-data text-white opacity-0 transition-opacity duration-250
-          ease-[var(--ease-tile)] group-hover:opacity-100 group-focus-within:opacity-100
+          type-data text-white opacity-0 transition-opacity
+          group-hover:opacity-100 group-focus-within:opacity-100
           [@media(hover:none)]:opacity-100"
       >
         {#each settings as setting}

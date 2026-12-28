@@ -31,7 +31,7 @@
         width={about.portraitWidth}
         height={about.portraitHeight}
         fetchpriority="high"
-        class="aspect-square w-full rounded-xl border border-border bg-fill object-cover"
+        class="aspect-square w-full bg-fill object-cover"
       />
     </div>
   </div>

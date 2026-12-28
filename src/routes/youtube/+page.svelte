@@ -12,7 +12,7 @@
   /* Red while the entry is hovered (hover-capable devices only) or its play
      button has keyboard focus. Pressing play removes that button, so nothing
      stays red once the pointer leaves. */
-  const titleHover = `transition-colors duration-150 group-hover:text-red
+  const titleHover = `transition-colors group-hover:text-red
     group-has-[button:focus-visible]:text-red`;
 </script>
 

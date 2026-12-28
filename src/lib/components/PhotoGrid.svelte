@@ -70,7 +70,7 @@
     aria-label={description}
     title={description}
     class="rounded-full border px-4 py-2 type-ui text-[13px]
-      whitespace-nowrap transition-colors duration-150 focus-visible:outline-2
+      whitespace-nowrap transition-colors focus-visible:outline-2
       focus-visible:outline-offset-2 focus-visible:outline-red
       {selected ? 'border-red bg-red text-white' : 'border-border text-text hover:border-text'}"
   >

@@ -19,10 +19,13 @@
  * real size. Videos and photos share the 4-per-entry limit and the same
  * print styling; they render after the photos.
  *
+ * `body` is one line. It is written on the entry's first print, or under the
+ * title when the entry has no photos.
+ *
  * Titles: a trailing period is fine either way — the page strips it.
  *
- * @typedef {{ src: string, alt: string, width: number, height: number, caption?: string }} HighlightImage
- * @typedef {{ src: string, poster: string, alt: string, width: number, height: number, caption?: string }} HighlightVideo
+ * @typedef {{ src: string, alt: string, width: number, height: number }} HighlightImage
+ * @typedef {{ src: string, poster: string, alt: string, width: number, height: number }} HighlightVideo
  * @typedef {{
  *   when: string,
  *   title: string,
