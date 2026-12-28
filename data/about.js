@@ -12,8 +12,8 @@ export const about = {
   heading: "Ryan Kim",
   /* One string per paragraph. */
   bio: [
-    "I'm a business student at Carnegie Mellon from Los Angeles, studying AI and Information Systems, drawn to the space where product, data, and storytelling meet. Whether I'm leading a product team, running a marketing campaign, or growing my YouTube channel, I care about building things people actually use and enjoy!",
-    "Outside of work, I play golf, soccer, and baseball, and I'm into photography and cardistry. Feel free to look at my highlights below!",
+    "I'm a business student at Carnegie Mellon from Los Angeles, concentrating in AI with a minor in Information Systems. I lead a 10-person product analytics and go-to-market team at ScottyLabs, and I run a YouTube channel with 20K+ subscribers and 4M+ views.",
+    "Outside of work, I play golf, soccer, and baseball, and I'm into photography and cardistry.",
   ],
   /* Path is relative to /public. Swap the file or change this string to
      change the headshot; `portraitAlt` is what screen readers announce.

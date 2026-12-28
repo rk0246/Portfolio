@@ -23,7 +23,7 @@
   >
     <div>
       <div class="space-y-1 type-lead text-muted">
-        <p>Feel free to reach out by email, or connect with me on LinkedIn!</p>
+        <p>Email is the best way to reach me.</p>
         <p>{site.status}.</p>
       </div>
       <p class="mt-5 flex items-center gap-1.5 type-meta">

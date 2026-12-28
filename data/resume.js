@@ -1,5 +1,5 @@
 /**
- * Résumé content, transcribed from the PDF in /static/resume.pdf.
+ * Resume content, transcribed from the PDF in /static/resume.pdf.
  *
  * The page leads with experience and projects; education and skills sit beside
  * them (the PDF puts education first).
@@ -7,7 +7,7 @@
  * Wording stays close to the PDF's own phrasing on purpose.
  *
  * The PDF is the source for wording, but not a strict subset check: a one-page
- * résumé has to cut things a page with no page count does not. Kaiba Dining
+ * resume has to cut things a page with no page count does not. Kaiba Dining
  * Group is here and not in the current PDF for exactly that reason — it is a
  * deliberate difference, not drift, so don't "fix" it by deleting the entry.
  */
@@ -17,7 +17,7 @@ export const education = [
     school: "Carnegie Mellon University",
     location: "Pittsburgh, PA",
     degree:
-      "B.S. Business Administration — Concentration in AI, Minor in Information Systems",
+      "B.S. Business Administration, Concentration in AI, Minor in Information Systems",
     dates: "Expected May 2028",
     honors: ["GPA 4.0/4.0", "Dean's List 2025, 2026"],
     coursework: [
@@ -36,7 +36,7 @@ export const experience = [
     role: "Head of Product Strategy",
     company: "ScottyLabs",
     location: "Pittsburgh, PA",
-    dates: "June 2025 — Present",
+    dates: "June 2025 – Present",
     impact: [
       "Lead a 10-person product analytics and GTM team supporting 9–13 student tech projects each semester, using PostHog, user testing, and competitor analysis to guide product decisions.",
       "Launched Terrier to 1,000+ students at TartanHacks, turning hundreds of feedback responses into 12 features.",
@@ -47,7 +47,7 @@ export const experience = [
     role: "Handshake AI Fellow",
     company: "Handshake AI",
     location: "Remote",
-    dates: "January 2026 — Present",
+    dates: "January 2026 – Present",
     impact: [
       "Evaluated hundreds of AI-generated images for quality, accuracy, and realism to improve model training.",
     ],
@@ -56,7 +56,7 @@ export const experience = [
     role: "Data Analyst and Consultant",
     company: "Students Using Data for Social Good",
     location: "Pittsburgh, PA",
-    dates: "January 2026 — May 2026",
+    dates: "January 2026 – May 2026",
     impact: [
       "Built a Power BI dashboard analyzing data from over 700 users to determine success rates for an online resume builder and job application tool.",
       "Collaborated in a team of 4 to clean and merge 2,000+ rows across 7 spreadsheets into one unified dataset.",
@@ -67,7 +67,7 @@ export const experience = [
     role: "Marketing Intern",
     company: "Zeon Capital",
     location: "Remote",
-    dates: "April 2025 — June 2025",
+    dates: "April 2025 – June 2025",
     impact: [
       "Grew Instagram engagement by 300% through short-form video campaigns for a quant copy-trading platform.",
       "Conducted market research and SWOT analysis on 5 competitor platforms to build a daily content calendar.",
@@ -76,7 +76,7 @@ export const experience = [
   {
     role: "Data Analysis and Accounting Intern",
     company: "Kaiba Dining Group",
-    dates: "June 2023 — August 2023",
+    dates: "June 2023 – August 2023",
     impact: [
       "Assisted with accrual-basis accounting and maintained financial data using spreadsheets.",
       "Supported marketing and data-driven decision-making through basic analytics.",
@@ -106,7 +106,7 @@ export const projects = [
   },
   {
     title: "YouTube + Freelance Creator",
-    dates: "2020 — Present",
+    dates: "2020 – Present",
     impact: [
       "Built and scaled a YouTube channel to 20K+ subscribers and 4M+ views by analyzing CTR, retention, and view-duration data to optimize thumbnails, titles, and video structure.",
       "Generated $5K+ in revenue from YouTube monetization and paid photo/video work for clients, including a YC startup.",

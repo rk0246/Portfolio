@@ -5,7 +5,7 @@
   const sections = [
     {
       heading: "Analytics",
-      body: "This site uses PostHog to see how it's used: which pages are visited, what gets clicked, how fast pages load, and roughly where visitors come from. PostHog sets a cookie to recognise repeat visits and may record anonymised replays of a session (mouse movement, clicks, scrolling). Text you type is masked. It is never used for ads.",
+      body: "This site uses PostHog to see how it's used: which pages are visited, what gets clicked, how fast pages load, and roughly where visitors come from. PostHog sets a cookie to recognize repeat visits and may record anonymized replays of a session (mouse movement, clicks, scrolling). Text you type is masked. It is never used for ads.",
     },
     {
       heading: "Third parties",

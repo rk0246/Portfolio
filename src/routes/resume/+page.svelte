@@ -62,17 +62,11 @@
             transition-colors hover:bg-[#c1121f] hover:text-white"
         >
           <Icon name="download" size={15} />
-          Download résumé (PDF)
+          Download resume (PDF)
         </a>
       </div>
     </div>
-    <div class="mt-4 max-w-2xl space-y-4 type-lead text-muted">
-      <p>
-        Studying Business Administration and AI at Carnegie Mellon, with experience spanning
-        product, marketing, and data. {site.status}.
-      </p>
-      <p>The PDF below has the same content, if you'd rather read or print it that way.</p>
-    </div>
+    <p class="mt-4 type-lead text-muted">{site.status}.</p>
   </header>
 
   <!-- Work first, in the source too, so a phone also opens on it. -->
