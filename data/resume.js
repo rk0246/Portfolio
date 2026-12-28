@@ -1,8 +1,8 @@
 /**
  * Résumé content, transcribed from the PDF in /static/resume.pdf.
  *
- * The page renders these four exports in the same order the PDF does —
- * education first, because that's the lead for a student résumé.
+ * The page leads with experience and projects; education and skills sit beside
+ * them (the PDF puts education first).
  *
  * Wording stays close to the PDF's own phrasing on purpose. `tags` are the one
  * addition — they're pulled from terms already stated in the bullets, so

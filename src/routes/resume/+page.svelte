@@ -5,14 +5,10 @@
   import { site } from "$data/site";
 
   const linkedin = site.socials.find((s) => s.label === "LinkedIn");
-  const entryClass = "relative max-w-[70ch] border-l-2 border-border pl-5";
-  const buttonClass = `inline-flex items-center gap-2 rounded-xl border border-border px-4 py-2.5
-    type-ui transition-[border-color,color,transform] duration-200
-    ease-[var(--ease-tile)] hover:-translate-y-0.5 hover:border-red hover:text-red`;
 
   /* Experience and Projects are the same entry in two registers: a
-     dated meta line, the organisation as the title, the role under it, then
-     bullets and tags. One snippet so the two sections can't drift apart. */
+     title with its dates beside it, the role under that, then bullets and
+     tags. One loop so the two sections can't drift apart. */
   const entries = [
     {
       heading: "Experience",
@@ -39,12 +35,6 @@
   ];
 </script>
 
-<!-- The 8px accent square where an entry meets the left rail — the only accent
-     on an entry besides link hovers. Centred on the 2px rail. -->
-{#snippet marker()}
-  <span aria-hidden="true" class="absolute top-[5px] -left-[5px] h-2 w-2 bg-red"></span>
-{/snippet}
-
 <!-- Small outlined pills: coursework, tags. -->
 {#snippet pills(items, label)}
   <ul aria-label={label} class="mt-3.5 flex flex-wrap gap-1.5">
@@ -58,87 +48,110 @@
 
 <svelte:head><title>{`Resume — ${site.name}`}</title></svelte:head>
 
-<PageShell
-  title="Resume"
-  lede={[
-    `Studying Business Administration and AI at Carnegie Mellon, with experience spanning product, marketing, and data. ${site.status}.`,
-    "The PDF below has the same content, if you'd rather read or print it that way.",
-  ]}
->
-  <div class="flex flex-wrap items-center gap-3">
-    <a href={site.resumePdf} download="Ryan-Kim-Resume.pdf" class={buttonClass}>
-      <Icon name="download" size={15} />
-      Download résumé (PDF)
-    </a>
+<PageShell wide>
+  <header class="border-b border-border pb-8 sm:pb-10">
+    <div class="flex flex-wrap items-center justify-between gap-x-8 gap-y-5">
+      <h1 class="type-display text-[clamp(2.25rem,7vw,4rem)]">Resume</h1>
+      <div class="flex flex-wrap items-center gap-x-6 gap-y-3 type-ui">
+        {#if linkedin}
+          <a
+            href={linkedin.href}
+            target="_blank"
+            rel="noreferrer noopener"
+            class="inline-flex min-h-11 items-center gap-1.5 underline-offset-4 transition-colors
+              hover:text-red hover:underline"
+          >
+            LinkedIn
+            <Icon name="arrowUpRight" size={13} />
+            <span class="sr-only">(opens in a new tab)</span>
+          </a>
+        {/if}
+        <!-- Hover is the light theme's red in both themes: white on the dark
+             theme's red is under 4.5:1. -->
+        <a
+          href={site.resumePdf}
+          download="Ryan-Kim-Resume.pdf"
+          class="inline-flex min-h-11 items-center gap-2 rounded-xl bg-text px-5 text-bg
+            transition-colors hover:bg-[#c1121f] hover:text-white"
+        >
+          <Icon name="download" size={15} />
+          Download résumé (PDF)
+        </a>
+      </div>
+    </div>
+    <div class="mt-4 max-w-2xl space-y-4 type-lead text-muted">
+      <p>
+        Studying Business Administration and AI at Carnegie Mellon, with experience spanning
+        product, marketing, and data. {site.status}.
+      </p>
+      <p>The PDF below has the same content, if you'd rather read or print it that way.</p>
+    </div>
+  </header>
 
-    {#if linkedin}
-      <a href={linkedin.href} target="_blank" rel="noreferrer noopener" class={buttonClass}>
-        LinkedIn
-        <Icon name="arrowUpRight" size={13} />
-        <span class="sr-only">(opens in a new tab)</span>
-      </a>
-    {/if}
-  </div>
-
-  <section class="mt-12">
-    <h2 class="type-eyebrow">Education</h2>
-    <ol class="mt-6 space-y-9">
-      {#each education as entry (entry.school)}
-        <li class={entryClass}>
-          {@render marker()}
-          <p class="type-data">{entry.dates} · {entry.location}</p>
-          <h3 class="mt-1.5 type-title">{entry.school}</h3>
-          {#if entry.degree}
-            <p class="mt-1 text-[17px] font-medium text-text">{entry.degree}</p>
-          {/if}
-          {#if entry.honors?.length > 0}
-            <p class="mt-2.5 type-meta tnum">{entry.honors.join(" · ")}</p>
-          {/if}
-          {#if entry.coursework?.length > 0}
-            {@render pills(entry.coursework, "Relevant coursework")}
-          {/if}
-        </li>
+  <!-- Work first, in the source too, so a phone also opens on it. -->
+  <div class="grid gap-14 pt-10 lg:grid-cols-[minmax(0,1fr)_17rem] lg:gap-20">
+    <div class="space-y-14">
+      {#each entries as section (section.heading)}
+        <section>
+          <h2 class="type-eyebrow">{section.heading}</h2>
+          <ol class="mt-6 space-y-10">
+            {#each section.items as entry (entry.key)}
+              <li>
+                <div class="sm:flex sm:items-baseline sm:justify-between sm:gap-6">
+                  <h3 class="type-title">{entry.title}</h3>
+                  <p class="mt-1 type-data sm:mt-0 sm:shrink-0">{entry.meta}</p>
+                </div>
+                {#if entry.subtitle}
+                  <p class="mt-1 text-[17px] font-medium text-text">{entry.subtitle}</p>
+                {/if}
+                {#if entry.impact?.length > 0}
+                  <ul class="mt-3 max-w-[62ch] list-disc space-y-2 pl-5 marker:text-muted">
+                    {#each entry.impact as line}
+                      <li class="type-body">{line}</li>
+                    {/each}
+                  </ul>
+                {/if}
+                {#if entry.tags?.length > 0}
+                  {@render pills(entry.tags, "Tags")}
+                {/if}
+              </li>
+            {/each}
+          </ol>
+        </section>
       {/each}
-    </ol>
-  </section>
+    </div>
 
-  {#each entries as section (section.heading)}
-    <section class="mt-14 border-t border-border pt-10">
-      <h2 class="type-eyebrow">{section.heading}</h2>
-      <ol class="mt-6 space-y-10">
-        {#each section.items as entry (entry.key)}
-          <li class={entryClass}>
-            {@render marker()}
-            <p class="type-data">{entry.meta}</p>
-            <h3 class="mt-1.5 type-title">{entry.title}</h3>
-            {#if entry.subtitle}
-              <p class="mt-1 text-[17px] font-medium text-text">{entry.subtitle}</p>
+    <div class="space-y-14">
+      <section>
+        <h2 class="type-eyebrow">Education</h2>
+        {#each education as entry (entry.school)}
+          <div class="mt-6">
+            <h3 class="type-heading">{entry.school}</h3>
+            {#if entry.degree}
+              <p class="mt-2 text-[15px] leading-normal font-medium">{entry.degree}</p>
             {/if}
-            {#if entry.impact?.length > 0}
-              <ul class="mt-3 space-y-1.5">
-                {#each entry.impact as line}
-                  <li class="max-w-[70ch] type-body">{line}</li>
-                {/each}
-              </ul>
+            <p class="mt-2 type-data">{entry.dates} · {entry.location}</p>
+            {#if entry.honors?.length > 0}
+              <p class="mt-1 type-data">{entry.honors.join(" · ")}</p>
             {/if}
-            {#if entry.tags?.length > 0}
-              {@render pills(entry.tags, "Tags")}
+            {#if entry.coursework?.length > 0}
+              {@render pills(entry.coursework, "Relevant coursework")}
             {/if}
-          </li>
+          </div>
         {/each}
-      </ol>
-    </section>
-  {/each}
+      </section>
 
-  <section class="mt-14 border-t border-border pt-10">
-    <h2 class="type-eyebrow">Skills</h2>
-    <dl class="mt-6 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
-      {#each skills as group (group.group)}
-        <div>
-          <dt class="type-ui text-text">{group.group}</dt>
-          <dd class="mt-1.5 type-meta">{group.items.join(", ")}</dd>
-        </div>
-      {/each}
-    </dl>
-  </section>
+      <section>
+        <h2 class="type-eyebrow">Skills</h2>
+        <dl class="mt-6 space-y-5">
+          {#each skills as group (group.group)}
+            <div>
+              <dt class="type-ui text-text">{group.group}</dt>
+              <dd class="mt-1 type-meta">{group.items.join(", ")}</dd>
+            </div>
+          {/each}
+        </dl>
+      </section>
+    </div>
+  </div>
 </PageShell>

@@ -24,20 +24,26 @@
 
 <svelte:head><title>{`Privacy — ${site.name}`}</title></svelte:head>
 
-<PageShell title="Privacy">
-  <div class="space-y-8">
+<!-- Each heading beside its text from md up; the text column stays near 68
+     characters. -->
+{#snippet row(heading, body)}
+  <section class="grid gap-2 md:grid-cols-[10rem_minmax(0,1fr)] md:gap-8">
+    <h2 class="text-base leading-[1.65] font-semibold">{heading}</h2>
+    <p class="max-w-lg type-body">{@render body()}</p>
+  </section>
+{/snippet}
+
+<PageShell>
+  <h1 class="type-title text-[28px]">Privacy</h1>
+  <div class="mt-10 space-y-8">
     {#each sections as section (section.heading)}
-      <section>
-        <h2 class="type-heading">{section.heading}</h2>
-        <p class="mt-2 type-body text-muted">{section.body}</p>
-      </section>
+      {#snippet body()}{section.body}{/snippet}
+      {@render row(section.heading, body)}
     {/each}
-    <section>
-      <h2 class="type-heading">Questions</h2>
-      <p class="mt-2 type-body text-muted">
-        Email <a href="mailto:{site.email}" class="underline hover:text-red">{site.email}</a> and I'll
-        delete anything tied to you.
-      </p>
-    </section>
+    {#snippet questions()}
+      Email <a href="mailto:{site.email}" class="underline hover:text-red">{site.email}</a> and I'll
+      delete anything tied to you.
+    {/snippet}
+    {@render row("Questions", questions)}
   </div>
 </PageShell>

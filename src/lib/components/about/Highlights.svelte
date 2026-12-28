@@ -20,9 +20,9 @@
 </script>
 
 <section aria-labelledby="highlights-heading" class="mt-6 border-t border-border pt-6 sm:mt-7 sm:pt-8">
-  <h2 id="highlights-heading" class="type-eyebrow">{label}</h2>
+  <h2 id="highlights-heading" class="sr-only">{label}</h2>
 
-  <div class="relative mt-8">
+  <div class="relative">
     <!-- The hairline: one static rule down the whole list. -->
     <div aria-hidden="true" class="absolute top-1 bottom-0 left-[4px] w-px bg-border md:left-[160px]"></div>
     <ol class="space-y-12 sm:space-y-14">
