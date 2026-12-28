@@ -1,212 +1,128 @@
 # Portfolio
 
-A tilted grid canvas for a home page — sweep across it and scattered squares light
-up — plus a persistent dock and a dedicated page per section. All 2D: no CSS 3D
-anywhere.
-SvelteKit 2 (Svelte 5) · TanStack Query · Tailwind CSS v4 · Vite.
+Ryan Kim's personal site. The home page is a name over a koi pond drawn on a
+canvas; a dock at the bottom links to the other pages.
+
+SvelteKit 2, Svelte 5, Tailwind CSS v4, Vite, hosted on Vercel. Plain JavaScript,
+checked with `svelte-check`.
 
 ```bash
-npm run dev     # http://localhost:3000
-npm run build   # production build
-npm run check    # svelte-check
+npm install
+cp .env.example .env.local   # optional, see Environment variables
+npm run dev                  # http://localhost:3000
 ```
 
-## Where things live
+## Routes
 
-```
-src/
-  app.html              theme boot script, icons, theme-color
-  app.css               design tokens + all custom CSS
-  routes/+layout.svelte fonts, page transition, <Dock /> on every page
-  routes/+page.svelte   home — the koi pond and the name
-  routes/<section>/     one folder per page; photography + youtube have +page.server.js
-  routes/api/unsplash/download/[id]/+server.js   download-tracking proxy
-  lib/components/       Dock, PageShell, PhotoGrid, Lightbox, home/pond.js (the koi sim) …
-  lib/server/           unsplash.js, youtube.js, cache.js — server-only (holds API keys)
-data/                   site content, imported as $data/… (alias in svelte.config.js)
-static/                 resume.pdf, images, about/ media
-```
+| Route | What it is | Rendering |
+|---|---|---|
+| `/` | The name, the koi pond, the dock | static |
+| `/about` | Bio and the highlights timeline | static |
+| `/resume` | Resume and the PDF download | static |
+| `/photography` | Photos from Unsplash, with a location filter and lightbox | server, cached 1 hour |
+| `/youtube` | Hand-picked videos that load the player on click | server, cached 1 hour |
+| `/projects` | "Coming soon" page | static |
+| `/contact` | Email and social links | static |
+| `/privacy` | What the site collects | static |
+| `/api/unsplash/download/[id]` | Registers a photo download with Unsplash | server |
 
-## Replacing the placeholder content
+Any other URL gets `src/routes/+error.svelte`, which has the pond too.
 
-Everything shipped is a placeholder, marked with `⚠️ PLACEHOLDER` in each data file.
+## Content
 
-| What | Where |
+Page text and links live in `data/`, imported as `$data/...`.
+
+| File | Holds |
 |---|---|
-| **Your name** (the big type on home) | `data/site.js` → `name` |
-| Bio, portrait, hobby blurbs | `data/site.js` → `about` |
-| Roles, dates, impact, skills | `data/resume.js` |
-| Résumé PDF | replace `static/resume.pdf` |
-| Photos + EXIF + captions | the Unsplash account — see [Photography](#photography) |
-| Channel, featured + recent video IDs | `data/youtube.js` |
-| Projects | `data/projects.js`, thumbs in `static/images/projects/` |
-| Email, socials, location | `data/site.js` |
+| `data/site.js` | Name, role, status line, location, email, social links, PDF path |
+| `data/about.js` | Bio and portrait |
+| `data/highlights.js` | The highlights timeline on `/about` |
+| `data/resume.js` | Education, experience, projects, skills |
+| `data/youtube.js` | Channel link and totals, video IDs, captions, full titles |
+| `data/nav.js` | The dock's pages, in order |
+| `data/interests.js` | "Outside of work" tiles, not shown on any page yet |
 
-The bottom-right HUD readout shows the visitor's own timezone, which the browser
-reports for free. For an actual city ("Last visit from Tampa"), read Vercel's
-`x-vercel-ip-city` header server-side — note that makes `/` dynamic rather than static.
+The YouTube totals are typed in by hand. The bio, the resume and `data/youtube.js`
+each state them, so update all three together. The privacy and photography text is
+in those pages' own `+page.svelte` files.
+
+To add a page, create `src/routes/<name>/+page.svelte` and add an entry to
+`data/nav.js`.
+
+To add a highlight photo, put the original in `static/about/`, add it to
+`data/highlights.js`, and run `npm run about-images`. The page loads the WebP copies
+that script makes, so a photo without them shows as broken.
+
+The resume PDF is `static/resume.pdf`.
+
+## Environment variables
+
+Both keys are read on the server only and never reach the browser. The site runs
+without them. For local use put them in `.env.local`; for the live site, set them in
+the Vercel project.
+
+| Variable | Used for | Without it |
+|---|---|---|
+| `UNSPLASH_ACCESS_KEY` | Photos on `/photography` | That page shows an error |
+| `YOUTUBE_API_KEY` | View and like counts on `/youtube` | The counts are left out |
+| `UNSPLASH_MAX_PHOTOS` | Optional limit on how many photos to fetch | Up to 180 photos are fetched |
 
 ## Photography
 
-The photography page renders whatever is on the Unsplash account
-`ryankim246` — there is no local photo data to maintain. Set a key first:
+`/photography` shows whatever is on the Unsplash account `ryankim246`. The location
+filter comes from each photo's location tag on Unsplash; short labels for the filter
+are in `src/lib/locations.js`.
 
-```bash
-cp .env.example .env.local   # then paste your key from
-                             # https://unsplash.com/oauth/applications
-```
+Unsplash leaves camera settings and location out of its list response, so each photo
+needs its own request. The list is cached for 1 hour and each photo's details for 24
+hours, in memory per server instance (`src/lib/server/cache.js`). A cold start with
+100 photos costs about 104 requests. An Unsplash Demo key allows 50 per hour, so set
+`UNSPLASH_MAX_PHOTOS=30` until the app has Production access.
 
-`UNSPLASH_ACCESS_KEY` is read server-side only, in `src/lib/server/unsplash.js`. Without
-it the page renders a short notice instead of failing the build.
+Unsplash's guidelines require the credit under every photo, images loaded from
+their servers rather than copied, and a tracking request for each download.
 
-### It costs two kinds of request
+## Scripts
 
-`GET /users/:username/photos` returns *abbreviated* photo objects — the API docs
-are explicit that list responses omit attributes, and `exif` and `location` are
-two of them. Getting the camera settings for the hover overlay therefore needs a
-second call per photo, `GET /photos/:id`. There is no way to get both in one
-request.
-
-The two calls cache on different clocks so this stays cheap:
-
-| Request | Revalidate | Why |
-| --- | --- | --- |
-| the photo list | 1 hour | new uploads should appear the same day |
-| each photo's detail | 24 hours | a published photo's EXIF never changes |
-
-The page itself is ISR-cached on Vercel for an hour (`config.isr` in
-`+page.server.js`). The per-request TTLs live in `src/lib/server/cache.js`, which
-is in-memory per server instance — a cold instance pays the full cost again.
-
-A cold render of a 100-photo account costs about **104 requests** (4 list pages +
-100 details). After that, an hourly revalidation costs only the 4 list pages.
-
-**This matters because of rate limits.** An Unsplash app in Demo mode is capped
-at **50 requests/hour**, which cannot serve that first render — expect a partial
-grid until it is approved for Production (1000/hour). In development the in-memory cache
-survives until the dev server restarts.
-
-### Locations
-
-The filter chips are built from whatever location each photo is tagged with on
-Unsplash — the site has no location data of its own. Untagged photos still
-appear under "All" but get no chip, so tagging happens on unsplash.com.
-
-### Attribution
-
-Unsplash's API Guidelines require attributing the photographer and Unsplash, and
-require that the `urls.*` the API returns are hotlinked rather than copied — the
-latter is why photos load straight from `images.unsplash.com` rather than being
-downloaded into `static/`.
-
-Adding a section: one entry in `data/nav.js` plus `src/routes/<route>/+page.svelte`. The dock
-picks it up automatically.
-
-## Design tokens
-
-Tailwind v4 has no `tailwind.config.js`; the theme is CSS-native. Tokens live in
-the `@theme` block at the top of `src/app.css` and become utilities
-(`--color-orange` → `text-orange` / `bg-orange`, `--font-display` → `font-display`).
-Dark mode re-points the same variables under `html[data-theme="dark"]`, so there is
-one set of utilities and no `dark:` variants anywhere.
-
-**One accent: red.** It carries identity and current state (active dock item, text
-selection, company names) *and* every interaction (hover, focus rings, links, the grid
-trail). Black, white and red only — no second accent anywhere, so `--color-red` is the
-single knob for the whole palette.
-
-Four faces: **M PLUS Rounded 1c** at 900 (`font-wordmark`) for the name on the home
-page only, **Space Grotesk** (`font-display`) for headings everywhere else, **Inter**
-(`font-sans`) for body, and **JetBrains Mono** (`font-mono`) for labels and the HUD.
-
-The wordmark face is a *rounded* gothic — rounded stroke terminals, not just circular
-bowls. A geometric face such as Poppins still cuts its terminals flat, which is why
-it reads as less rounded than it looks at a glance.
-
-It needs an explicit `font-black` on the element: it is loaded at weight 900 only, and
-unlike a single-weight face such as Archivo Black it will not be picked up by a
-default `font-weight: 400`. If you swap the face, check the computed weight — a
-missing `font-black` shows up as subtly-too-light type rather than an error.
-
-## The home canvas
-
-At md and up the home page is a grid with the name laid across it, first and last name
-stacked and centred. The canvas is tilted — rotated and squashed vertically so it
-reads as a floor rather than a wall. Sweeping the cursor lights up **only a scattered
-~20% of the squares**, so the trail reads as a few marks rather than a solid ribbon; lit squares
-fade back slowly. The whole canvas drifts a little against the cursor. Nothing
-animates on its own: move the mouse and it moves, stop and it stops.
-
-Which squares are live is decided by a **deterministic hash of the cell index**, not
-`Math.random()` — random would pick different cells on the server and the client and
-mismatch on hydration. `Math.sin()` is no good either (not guaranteed bit-identical
-across JS engines); the hash uses integer ops via `Math.imul`. A cheaper hash left
-visible clumps of live squares, so the mixing quality is doing real work.
-
-**Everything is 2D.** The tilt is a plain affine transform — rotate, then squash
-vertically — not perspective. There is no `perspective`, no `transform-style:
-preserve-3d`, no `translateZ`, no `rotateX`/`rotateY` and no backface culling anywhere
-on the page.
-
-Worth knowing before adding decoration back: earlier versions scattered objects
-(cards, camera, keyboard…) around the name, first as real CSS 3D solids and then as
-isometric SVG. Both were removed. CSS 3D in particular is a dead end here — it has no
-depth buffer, so faces paint over each other and foreshortened side walls read as
-stray bars. If objects come back, flat SVG on the plane is the route that worked.
-
-Because affine transforms preserve midpoints, the grid and the name both land dead on
-the stage centre with no offsets — none of the optical-centring constants a
-perspective projection would need.
-
-**On the stacked name looking off-centre:** it isn't. Both lines share a layout centre
-(`text-align: center` on full-width blocks); on screen their midpoints differ by
-`sin(19°) × line-height × scale` ≈ 40px, purely because the plane is tilted. Nudging
-one line to compensate would make the block genuinely off-centre.
-
-The grid squares are drawn only as a patch around the name and radially masked at the
-edges, so it reads as an island rather than a backdrop. The grid reacts through plain
-CSS `:hover`, so `IsoStage` stays a server component and its ~640 cells ship with no
-JavaScript. The only script on the page is `PointerParallax`, which renders nothing and
-writes `--pan-x`/`--pan-y` straight to the plane from a rAF loop — routing that through
-state would re-render every cell on each mouse move.
-
-Below md none of it applies — no hover on touch, so the grid is hidden and the page
-falls back to the name alone.
-
-Tuning knobs:
-
-| What | Where |
+| Command | What it does |
 |---|---|
-| Tilt and foreshortening (`--iso-rz`, `--iso-squash`, `--iso-scale`) | `.iso-plane` in `src/app.css` — neutralise to `0deg` / `1` for a straight-on grid |
-| How many squares react | `LIVE_RATE` in `components/IsoStage.jsx` |
-| Plane size, grid patch size, square size | `PLANE`, `GRID`, `CELL` in `data/nav.js` |
-| How far the grid patch fades out | the `mask-image` radial-gradient on `.iso-grid` |
-| Trail colour, speed and fade | `.iso-cell` / `.iso-cell.is-live:hover` in `src/app.css` |
-| Cursor drift distance and glide rate | `MAX_X`, `MAX_Y`, `EASE` in `components/PointerParallax.jsx` |
-| Name size and letter spacing | the `md:text-[10.5rem]` / `md:tracking-[0.13em]` on the `<h1>` in `src/routes/+page.svelte` |
+| `npm run dev` | Dev server on port 3000 |
+| `npm run build` | Production build |
+| `npm run preview` | Serve the production build locally |
+| `npm run check` | `svelte-check` |
+| `npm run about-images` | Make the WebP copies of the photos in `static/about/` |
+| `npm run photos` | Turn local originals in `photos-src/` into `data/photos.js`; left from before Unsplash, no page uses it |
+| `node --test src/lib/server/cache.test.js` | Test the server cache |
+| `node scripts/perf-home.mjs` | Frame times of the koi pond |
+| `node scripts/perf-lighthouse.mjs` | Lighthouse runs |
+| `node scripts/perf-shots.mjs <outDir>` | Screenshots of the pages, light and dark |
 
-Keep `GRID.w` and `GRID.h` whole multiples of `CELL` so the patch divides evenly.
+The `perf-*` scripts drive an installed copy of Chrome and expect a server on
+`http://localhost:3100`, or the URL you pass.
 
-## Motion and accessibility
+## Styling
 
-- The grid squares are decorative, not navigation: `aria-hidden`, not focusable, and
-  every destination lives in the dock. Nothing is reachable only by hover.
-- The name is `pointer-events: none`, so squares underneath it still light up.
-- `prefers-reduced-motion` stops the cursor drift, which leaves the canvas fully
-  static — there is no other motion on the page to suppress.
-- The wordmark's split letters are `aria-hidden` and the `<h1>` carries an
-  `aria-label`, so screen readers announce the name rather than spelling it out.
-- The cursor drift never starts under `prefers-reduced-motion` or below md, and
-  re-centres when the pointer leaves the window.
-- `prefers-reduced-motion` keeps the plane's static attitude but drops every
-  transition and pointer-driven movement; colour still changes on hover.
-  The reduced-motion block in `src/app.css` also shortens Svelte's transitions.
-- Focus-visible rings in orange sitewide, skip link, `aria-current="page"` on the
-  active dock item, labelled icon buttons.
-- YouTube embeds are click-to-load facades — nothing from youtube.com is requested
-  until a play button is pressed.
+Design tokens are in the `@theme` block at the top of `src/app.css`; the dark theme
+changes the same variables under `html[data-theme="dark"]`, so there are no `dark:`
+classes. Below the tokens are the type styles (`type-display`, `type-title`,
+`type-body` and so on).
 
-## Deploy
+- Type: Gasoek One for the home page name and the large page titles, Inter for
+  everything else.
+- Color: black, white and gray, with red as the only accent.
+- Radii: 6px (`rounded-lg`), 14px (`rounded-xl`) and `rounded-full`. Photos have
+  square or nearly square corners.
+- Motion: use one curve (`--ease-tile`), 150ms for color and 280ms for movement. The
+  dock, the pond controls and `/projects` still have a few older durations. Reduced
+  motion turns off the name's drift and the page transitions, makes other transitions
+  instant, and slows the koi.
 
-Push to GitHub, import the repo on Vercel, accept the defaults. Nothing here needs
-environment variables or a server runtime — all seven routes prerender as static.
+`src/lib/components/PageShell.svelte` sets the margins on every page except home. The
+koi simulation is `src/lib/components/home/pond.js`.
+
+## Privacy and security
+
+PostHog analytics starts in `src/routes/+layout.js`, in production only, and respects
+Do Not Track. The content security policy is in `svelte.config.js` and the other
+headers are in `vercel.json`. A new outside host for images, scripts or requests has to
+be added to that policy.

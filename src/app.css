@@ -9,7 +9,7 @@
 
    One accent: red. It carries identity and current state (the active dock item,
    a selection, a company name) as well as every interaction (hover, focus,
-   links, the grid trail). Black, white and red only.
+   links). Black, white and red only.
 
    Plain @theme (not @theme inline) is deliberate: utilities compile to
    var(--color-x), so the dark block further down can re-point the same tokens
@@ -107,10 +107,6 @@ html[data-theme="dark"] {
    they take variants (md:, hover:) and a plain utility after them (a colour,
    a size) still wins.
 --------------------------------------------------------------------------- */
-@utility tnum {
-  font-variant-numeric: tabular-nums;
-}
-
 @utility type-display {
   font-family: var(--font-display);
   font-weight: 400;
@@ -199,18 +195,9 @@ html[data-theme="dark"] {
 }
 
 /* ---------------------------------------------------------------------------
-   Home page: the canvas.
-
-   Entirely 2D, and now straight on — the grid faces the viewer with no rotation
-   and no foreshortening. There is no `perspective`, no `transform-style:
-   preserve-3d`, no translateZ and no backface culling anywhere on the page.
-
-   Two consequences of dropping the tilt: the stacked name lines are centred on
-   screen as well as in layout (a rotation used to shift the lower line
-   sideways), and the grid squares stay square.
-
-   Below md none of it applies — the plane just centres the name and the grid
-   is hidden (there is no hover on touch).
+   Home page: the name, centred on a plane that drifts a little against the
+   cursor (IsoStage sets --pan-x / --pan-y). All 2D. Below md there is no
+   drift; the plane just centres the name.
 --------------------------------------------------------------------------- */
 /* Phones: just the name, centred on the screen. */
 .iso-plane {
@@ -229,7 +216,7 @@ html[data-theme="dark"] {
   }
 
   /* The plane is a big box over the whole stage; it must not swallow clicks
-     meant for the keyboard. Its link (the name) opts back in below. */
+     meant for the pond. Its link (the name) opts back in below. */
   .iso-plane {
     pointer-events: none;
     display: block;
@@ -241,8 +228,7 @@ html[data-theme="dark"] {
     width: var(--plane-w);
     height: var(--plane-h);
     /* Rightmost first: rotate, squash vertically, scale, then the cursor drift
-       in screen space — the same 2x travel as the pegboard (see .iso-dots), so
-       the name and the dots move as one. --iso-rz and --iso-squash are the tilt
+       in screen space. --iso-rz and --iso-squash are the tilt
        knobs, neutral at 0deg / 1. */
     transform: translate(-50%, -50%)
       translate(calc(var(--pan-x, 0px) * 2), calc(var(--pan-y, 0px) * 2))
@@ -254,94 +240,6 @@ html[data-theme="dark"] {
     position: absolute;
   }
 
-  /* The pegboard: one oval peg per 44px, faded out toward the corners so the
-     middle stays clean. It follows the cursor drift like the name does, at
-     double the distance: a uniform lattice moving the same few px as the name
-     is indistinguishable from standing still, so it needs the extra travel to
-     read. Overscans the stage by more than that travel so its edge never
-     shows. The pegs' centres sit at 44n - 42 on both axes (the keyboard's hooks
-     are placed against that). */
-  .iso-dots {
-    position: absolute;
-    inset: -64px;
-    pointer-events: none;
-    transform: translate(
-      calc(var(--pan-x, 0px) * 2),
-      calc(var(--pan-y, 0px) * 2)
-    );
-    /* Oval pegs: a 2.2 x 3.8px ellipse with a soft edge. */
-    background-image: radial-gradient(
-      ellipse 2.2px 3.8px at center,
-      color-mix(in srgb, var(--color-text) 18%, transparent) 75%,
-      transparent 100%
-    );
-    background-size: 44px 44px;
-    -webkit-mask-image: radial-gradient(
-      ellipse at center,
-      #000 35%,
-      transparent 85%
-    );
-    mask-image: radial-gradient(ellipse at center, #000 35%, transparent 85%);
-  }
-
-  /* Pegs near the cursor light up: the same peg tile, bigger and in the text colour
-     (black; white in dark mode — red read as ominous, amber and mint felt off),
-     shown only through a soft circle at the cursor (--mx / --my, set by
-     PegGlow). It lives inside .iso-dots, so it drifts and fades out toward the
-     corners with the board. */
-  .iso-glow {
-    position: absolute;
-    inset: 0;
-    opacity: var(--glow, 0);
-    transition: opacity 250ms var(--ease-tile);
-    background-image: radial-gradient(
-      ellipse 2.8px 4.6px at center,
-      var(--color-text) 75%,
-      transparent 100%
-    );
-    background-size: 44px 44px;
-    -webkit-mask-image: radial-gradient(
-      circle 120px at var(--mx, -999px) var(--my, -999px),
-      #000 0%,
-      transparent 100%
-    );
-    mask-image: radial-gradient(
-      circle 120px at var(--mx, -999px) var(--my, -999px),
-      #000 0%,
-      transparent 100%
-    );
-  }
-
-  /* Drifts with the pegboard, so the hooks stay on their pegs. */
-  .peg-keyboard {
-    transform: translate(
-      calc(var(--pan-x, 0px) * 2),
-      calc(var(--pan-y, 0px) * 2)
-    );
-  }
-
-  /* Hover: the keyboard swings from its hooks (the animation, on the link, so
-     it pivots at the top edge) while the image itself lifts and its shadow
-     deepens (the transition, on the image). */
-  .peg-keyboard-link {
-    transform-origin: 50% 0;
-  }
-  .peg-keyboard-link:hover,
-  .peg-keyboard-link:focus-visible {
-    animation: keyboard-swing 1000ms cubic-bezier(0.3, 0, 0.3, 1);
-  }
-  .peg-keyboard-img {
-    filter: drop-shadow(0 14px 16px rgba(0, 0, 0, 0.22));
-    transition:
-      transform 320ms cubic-bezier(0.34, 1.56, 0.64, 1),
-      filter 320ms var(--ease-tile);
-  }
-  .peg-keyboard-link:hover .peg-keyboard-img,
-  .peg-keyboard-link:focus-visible .peg-keyboard-img {
-    transform: translateY(-6px) scale(1.04);
-    filter: drop-shadow(0 22px 22px rgba(0, 0, 0, 0.26));
-  }
-
   /* The name sits on the plane. Transparent to the pointer except its link. */
   .iso-name {
     left: 50%;
@@ -351,15 +249,6 @@ html[data-theme="dark"] {
     transform: translate(-50%, calc(-50% + 18.1px));
     pointer-events: none;
   }
-}
-
-@keyframes keyboard-swing {
-  0% { transform: rotate(0deg); }
-  18% { transform: rotate(-1.2deg); }
-  40% { transform: rotate(0.9deg); }
-  60% { transform: rotate(-0.5deg); }
-  80% { transform: rotate(0.2deg); }
-  100% { transform: rotate(0deg); }
 }
 
 /* Liquid-glass pill: translucent fill with a bright top-left sheen, a blur +
@@ -489,174 +378,15 @@ html[data-theme="dark"] .polaroid:hover {
 
 /* --------------------------------------------------------------------------- */
 
-/* ---------------------------------------------------------------------------
-   /about "Outside of work" bento tiles.
---------------------------------------------------------------------------- */
-.interest-tile {
-  background: color-mix(in srgb, var(--color-text) 3%, var(--color-bg));
-  transition:
-    transform 220ms var(--ease-tile),
-    border-color 220ms var(--ease-tile),
-    box-shadow 220ms var(--ease-tile);
-}
-.interest-tile:hover,
-.interest-tile:focus-visible {
-  transform: translateY(-4px);
-  border-color: var(--color-red);
-  box-shadow: 0 14px 30px rgba(0, 0, 0, 0.1);
-}
-html[data-theme="dark"] .interest-tile:hover,
-html[data-theme="dark"] .interest-tile:focus-visible {
-  box-shadow: 0 14px 30px rgba(0, 0, 0, 0.5);
-}
-.interest-tile:focus-visible {
-  border-radius: 1rem;
-}
-
-/* Gaming: chips lift and turn accent one after another on hover. */
-.chip-lift {
-  transition:
-    transform 200ms var(--ease-tile),
-    border-color 200ms var(--ease-tile),
-    color 200ms var(--ease-tile);
-}
-.interest-tile:hover .chip-lift {
-  transform: translateY(-2px);
-  border-color: var(--color-red);
-  color: var(--color-red);
-}
-
-/* Audiophile: equalizer, paused unless on screen or hovered. */
-.eq {
-  display: inline-flex;
-  align-items: flex-end;
-  gap: 2px;
-  height: 11px;
-}
-.eq span {
-  width: 2px;
-  height: 100%;
-  background: var(--color-red);
-  transform-origin: bottom;
-  transform: scaleY(0.4);
-  animation: eq-bounce 900ms ease-in-out infinite;
-  animation-delay: calc(var(--i) * -170ms);
-  animation-play-state: paused;
-}
-.eq[data-on="true"] span,
-.interest-tile:hover .eq span {
-  animation-play-state: running;
-}
-@keyframes eq-bounce {
-  0%,
-  100% {
-    transform: scaleY(0.3);
-  }
-  50% {
-    transform: scaleY(1);
-  }
-}
-
-/* Tech: blinking caret after the "now" line. */
-.caret::after {
-  content: "";
-  display: inline-block;
-  width: 6px;
-  height: 1em;
-  margin-left: 3px;
-  vertical-align: -2px;
-  background: currentColor;
-  animation: caret-blink 1s steps(1) infinite;
-}
-@keyframes caret-blink {
-  50% {
-    opacity: 0;
-  }
-}
-
-/* Cardistry: a fanned deck of card backs in the corner. */
-.deck {
-  position: absolute;
-  top: 26px;
-  right: 34px;
-  width: 38px;
-  height: 54px;
-}
-.deck span {
-  position: absolute;
-  inset: 0;
-  border: 1.5px solid var(--color-red);
-  border-radius: 5px;
-  background:
-    repeating-linear-gradient(
-      45deg,
-      color-mix(in srgb, var(--color-red) 16%, transparent) 0 2px,
-      transparent 2px 6px
-    ),
-    var(--color-surface);
-  transform-origin: 50% 120%;
-  transform: rotate(calc((var(--i) - 2) * 6deg));
-  transition: transform 300ms var(--ease-tile);
-}
-.interest-tile:hover .deck span,
-.interest-tile:focus-visible .deck span {
-  transform: rotate(calc((var(--i) - 2) * 15deg));
-}
-
-/* Photography: three small prints in the corner. */
-.mini-prints {
-  position: absolute;
-  top: 24px;
-  right: 40px;
-  width: 46px;
-  height: 56px;
-}
-.mini-prints span {
-  position: absolute;
-  inset: 0;
-  padding: 4px 4px 12px;
-  border-radius: 2px;
-  background: #ffffff;
-  box-shadow: 0 3px 8px rgba(0, 0, 0, 0.15);
-  transform: translateX(calc((var(--i) - 1) * 4px))
-    rotate(calc((var(--i) - 1) * 7deg));
-  transition: transform 300ms var(--ease-tile);
-}
-.mini-prints span::after {
-  content: "";
-  display: block;
-  height: 100%;
-  background: color-mix(in srgb, var(--color-red) 22%, #cfcfcf);
-}
-html[data-theme="dark"] .mini-prints span {
-  background: #f2ede3;
-}
-.interest-tile:hover .mini-prints span,
-.interest-tile:focus-visible .mini-prints span {
-  transform: translateX(calc((var(--i) - 1) * 18px))
-    rotate(calc((var(--i) - 1) * 14deg));
-}
-
-/* --------------------------------------------------------------------------- */
-
 @media (prefers-reduced-motion: reduce) {
-  /* Highlights and interests: entries visible, no hover lift. These beat
-     Framer Motion's inline styles, so the end state never depends on JS. */
-  .highlight-reveal,
-  .interest-reveal {
+  /* Highlights: entries visible, no hover lift. These beat the inline styles
+     reveal.js sets, so the end state never depends on JS. */
+  .highlight-reveal {
     opacity: 1 !important;
     transform: none !important;
   }
   .polaroid:hover {
     transform: var(--base);
-  }
-  .interest-tile:hover,
-  .interest-tile:focus-visible {
-    transform: none;
-  }
-  .eq span,
-  .caret::after {
-    animation: none !important;
   }
 
   *,

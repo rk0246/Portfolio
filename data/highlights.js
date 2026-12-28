@@ -4,8 +4,8 @@
  * To add one, copy an object below and put it where it belongs in the order
  * (the page renders this array top to bottom; it does not sort).
  *
- * Photos: drop the file in public/about/ with a lowercase filename (e.g.
- * public/about/hackathon-2025.jpg), then reference it as
+ * Photos: drop the file in static/about/ with a lowercase filename (e.g.
+ * static/about/hackathon-2025.jpg), then reference it as
  * "/about/hackathon-2025.jpg". `width` and `height` must be the file's real
  * pixel size — they set the aspect ratio. `alt` is what screen readers
  * announce, so describe the photo. Up to 4 photos per entry; one sits beside
@@ -13,8 +13,8 @@
  * `npm run about-images`: the page loads the small WebP copies it makes, and
  * a photo without them shows as a broken image.
  *
- * Videos: same folder, same naming, e.g. public/about/trip.mp4 plus a poster
- * frame public/about/trip-poster.jpg (shown until it's played). Prefer .mp4
+ * Videos: same folder, same naming, e.g. static/about/trip.mp4 plus a poster
+ * frame static/about/trip-poster.jpg (shown until it's played). Prefer .mp4
  * (H.264 + AAC); `alt` describes the clip. `width`/`height` are the video's
  * real size. Videos and photos share the 4-per-entry limit and the same
  * print styling; they render after the photos.

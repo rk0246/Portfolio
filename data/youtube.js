@@ -9,7 +9,7 @@
  * `caption` is the short line shown with the video; `title` is the full YouTube
  * title, used as the play button's accessible name and the embed's frame title. Nothing is fetched at build time — these
  * are plain IDs, and the page renders click-to-load thumbnails from them.
- * See components/VideoEmbed.jsx.
+ * See src/lib/components/VideoEmbed.svelte.
  */
 export const youtube = {
   channelUrl: "https://youtube.com/@ryankimyt",

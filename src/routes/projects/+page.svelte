@@ -2,8 +2,6 @@
   import PageShell from "$lib/components/PageShell.svelte";
   import { site } from "$data/site";
 
-  /* data/projects.js is still here — this page just doesn't render it while the
-     entries are placeholders. */
   const ELSEWHERE = [
     { href: "/photography", label: "Photography" },
     { href: "/youtube", label: "YouTube" },

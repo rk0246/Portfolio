@@ -10,7 +10,7 @@
  * Optional fields:
  *   now    a mono "currently" line under the text
  *   chips  small outlined pills
- *   image  fills the tile behind the text (put the file in public/about/;
+ *   image  fills the tile behind the text (put the file in static/about/;
  *          width/height are its real pixel size)
  *   href   makes the whole tile a link
  *
@@ -61,7 +61,6 @@ export const interests = [
     id: "tech",
     title: "Tech",
     line: "Building and upgrading PCs, and keeping up with the latest hardware.",
-    now: "Current build: [add specs]",
     size: "sm",
   },
   {

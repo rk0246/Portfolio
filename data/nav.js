@@ -1,33 +1,20 @@
 /**
  * The single source of navigation truth for the whole site.
  *
- * The dock (every page) and the tile grid (home only) both read from this list
- * — neither keeps its own copy, so they cannot drift apart. Adding a section
- * here plus a page.js under app/ is all a new section needs.
+ * The dock reads its destinations from this list. A new section is one entry
+ * here plus a +page.svelte in its own folder under src/routes/.
  *
  * Per entry:
  *   href      route
- *   label     dock tooltip + tile heading
- *   icon      key into components/Icon.jsx
+ *   label     dock tooltip
+ *   icon      key into src/lib/components/Icon.svelte
  *   inDock    show in the bottom dock
- *   tile      show as a tile on the home page
- *   blurb     one-line tile subtitle
- *   iso       placement on the isometric plane at md+ (see PLANE below):
- *               x,y  top-left in plane coordinates, px
- *               w,h  size in plane coordinates, px
- *               rz   in-plane spin so no two tiles sit square to each other
- *   image     optional path under /public; falls back to generated art
  *
- * Below md the iso values are ignored entirely and tiles stack flat — §3 of
- * the brief, and a rotated drag-canvas is the wrong thing on a phone anyway.
+ * `tile`, `blurb`, `iso` and `image` described the old home page tiles.
+ * Nothing renders them now.
  */
 
-/** The isometric plane on the home page.
- *
- *  PLANE is the coordinate space the name is centred in. GRID is the patch of
- *  hoverable squares drawn around it — deliberately smaller than the plane, and
- *  radially masked at its edges, so the grid reads as an island rather than a
- *  backdrop. Keep GRID.w/GRID.h whole multiples of CELL so it divides evenly. */
+/** The plane the home page name is centred on, px (see IsoStage.svelte). */
 export const PLANE = { w: 2600, h: 1800 };
 
 export const sections = [

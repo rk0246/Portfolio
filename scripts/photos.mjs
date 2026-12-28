@@ -4,8 +4,11 @@
  *   npm run photos
  *
  * Reads originals from photos-src/<location>/, writes web-sized copies to
- * public/images/photos/<location>/, and regenerates data/photos.js from what it
+ * static/images/photos/<location>/, and generates data/photos.js from what it
  * finds — dimensions and camera settings are read out of the files themselves.
+ *
+ * The photography page reads from Unsplash, so nothing on the site uses this
+ * output at the moment.
  *
  * data/photos.js is BUILD OUTPUT. Hand-edits there are overwritten on the next
  * run; captions and alt text belong in photos-src/<location>/captions.json.
@@ -32,8 +35,7 @@ const SRC = path.join(ROOT, "photos-src");
 const OUT = path.join(ROOT, "static", "images", "photos");
 const DATA = path.join(ROOT, "data", "photos.js");
 
-/** Longest edge, in px, of the file that gets committed. next/image serves
- *  smaller variants off this, so it only needs to cover the largest slot. */
+/** Longest edge, in px, of the file that gets committed. It only needs to cover the largest slot. */
 const MAX_EDGE = 2000;
 const QUALITY = 80;
 
