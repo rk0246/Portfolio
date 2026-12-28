@@ -7,8 +7,8 @@
   const linkedin = site.socials.find((s) => s.label === "LinkedIn");
 
   /* Experience and Projects are the same entry in two registers: a
-     title with its dates beside it, the role under that, then bullets and
-     tags. One loop so the two sections can't drift apart. */
+     title with its dates beside it, the role under that, then bullets.
+     One loop so the two sections can't drift apart. */
   const entries = [
     {
       heading: "Experience",
@@ -18,7 +18,6 @@
         title: job.company,
         subtitle: job.role,
         impact: job.impact,
-        tags: job.tags,
       })),
     },
     {
@@ -29,22 +28,10 @@
         title: item.title,
         subtitle: item.note ?? item.role,
         impact: item.impact,
-        tags: item.tags,
       })),
     },
   ];
 </script>
-
-<!-- Small outlined pills: coursework, tags. -->
-{#snippet pills(items, label)}
-  <ul aria-label={label} class="mt-3.5 flex flex-wrap gap-1.5">
-    {#each items as item}
-      <li class="rounded-full border border-border px-2.5 py-0.5 type-ui text-[13px] text-muted">
-        {item}
-      </li>
-    {/each}
-  </ul>
-{/snippet}
 
 <svelte:head><title>{`Resume — ${site.name}`}</title></svelte:head>
 
@@ -111,9 +98,6 @@
                     {/each}
                   </ul>
                 {/if}
-                {#if entry.tags?.length > 0}
-                  {@render pills(entry.tags, "Tags")}
-                {/if}
               </li>
             {/each}
           </ol>
@@ -135,7 +119,7 @@
               <p class="mt-1 type-data">{entry.honors.join(" · ")}</p>
             {/if}
             {#if entry.coursework?.length > 0}
-              {@render pills(entry.coursework, "Relevant coursework")}
+              <p class="mt-3 type-meta">Coursework: {entry.coursework.join(", ")}</p>
             {/if}
           </div>
         {/each}

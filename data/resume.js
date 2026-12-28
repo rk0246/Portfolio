@@ -4,9 +4,7 @@
  * The page leads with experience and projects; education and skills sit beside
  * them (the PDF puts education first).
  *
- * Wording stays close to the PDF's own phrasing on purpose. `tags` are the one
- * addition — they're pulled from terms already stated in the bullets, so
- * scanning the page doesn't require reading every line.
+ * Wording stays close to the PDF's own phrasing on purpose.
  *
  * The PDF is the source for wording, but not a strict subset check: a one-page
  * résumé has to cut things a page with no page count does not. Kaiba Dining
@@ -44,7 +42,6 @@ export const experience = [
       "Launched Terrier to 1,000+ students at TartanHacks, turning hundreds of feedback responses into 12 features.",
       "Drove CMU Eats product and launch strategy, growing visitors by 34% across 4K monthly users.",
     ],
-    tags: ["Product Strategy", "GTM", "PostHog", "User Testing"],
   },
   {
     role: "Handshake AI Fellow",
@@ -54,7 +51,6 @@ export const experience = [
     impact: [
       "Evaluated hundreds of AI-generated images for quality, accuracy, and realism to improve model training.",
     ],
-    tags: ["Model Evaluation", "Image Generation"],
   },
   {
     role: "Data Analyst and Consultant",
@@ -66,7 +62,6 @@ export const experience = [
       "Collaborated in a team of 4 to clean and merge 2,000+ rows across 7 spreadsheets into one unified dataset.",
       "Translated dashboard results into verified success metrics nonprofit partners used to demonstrate impact.",
     ],
-    tags: ["Power BI", "Data Cleaning", "Nonprofit"],
   },
   {
     role: "Marketing Intern",
@@ -77,7 +72,6 @@ export const experience = [
       "Grew Instagram engagement by 300% through short-form video campaigns for a quant copy-trading platform.",
       "Conducted market research and SWOT analysis on 5 competitor platforms to build a daily content calendar.",
     ],
-    tags: ["Short-form Video", "Market Research", "SWOT"],
   },
   {
     role: "Data Analysis and Accounting Intern",
@@ -87,7 +81,6 @@ export const experience = [
       "Assisted with accrual-basis accounting and maintained financial data using spreadsheets.",
       "Supported marketing and data-driven decision-making through basic analytics.",
     ],
-    tags: ["Accounting", "Analytics", "Spreadsheets"],
   },
 ];
 
@@ -101,7 +94,6 @@ export const projects = [
       "Predicted song listening behavior for 1,960 users across 990 songs in Python, comparing random forest, k-NN, and PCA models.",
       "Tuned hyperparameters with 5-fold cross-validation, reaching an out-of-sample AUC of 0.80 with random forest.",
     ],
-    tags: ["Python", "Random Forest", "k-NN", "PCA"],
   },
   {
     title: "LA Airbnb Market Analysis",
@@ -111,7 +103,6 @@ export const projects = [
       "Wrote 15 SQL queries to track LA market trends, finding listings grew 10.3% and nightly prices rose 4.4%.",
       "Identified listing success drivers, showing small hosts and short minimum stays drive higher occupancy.",
     ],
-    tags: ["SQL", "SQLite", "Market Analysis"],
   },
   {
     title: "YouTube + Freelance Creator",
@@ -120,7 +111,6 @@ export const projects = [
       "Built and scaled a YouTube channel to 20K+ subscribers and 4M+ views by analyzing CTR, retention, and view-duration data to optimize thumbnails, titles, and video structure.",
       "Generated $5K+ in revenue from YouTube monetization and paid photo/video work for clients, including a YC startup.",
     ],
-    tags: ["YouTube", "Photography", "Videography"],
   },
 ];
 
