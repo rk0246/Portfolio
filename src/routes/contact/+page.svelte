@@ -12,10 +12,13 @@
     <a href="mailto:{site.email}" class="transition-colors hover:text-red">{site.email}</a>
   </h1>
 
+  <!-- On wide screens the rules above and below the list run the full width, so
+       both columns share them and the links after this read as the page's foot. -->
   <section
-    class="mt-8 grid gap-10 sm:mt-12 lg:grid-cols-[minmax(0,1fr)_minmax(0,34rem)] lg:gap-16"
+    class="mt-8 grid gap-10 sm:mt-12 lg:grid-cols-[minmax(0,1fr)_minmax(0,34rem)] lg:gap-16
+      lg:border-y lg:border-border"
   >
-    <div>
+    <div class="lg:flex lg:flex-col lg:justify-between lg:pt-3 lg:pb-4.5">
       <div class="space-y-1 type-lead text-muted">
         <p>Email is the best way to reach me.</p>
         <p>{site.status}.</p>
@@ -25,7 +28,7 @@
         {site.location}
       </p>
     </div>
-    <ul aria-label="Elsewhere" class="divide-y divide-border border-y border-border">
+    <ul aria-label="Elsewhere" class="divide-y divide-border border-y border-border lg:border-y-0">
       {#each site.socials as social (social.label)}
         <li>
           <a
