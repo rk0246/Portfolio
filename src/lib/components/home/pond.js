@@ -29,6 +29,7 @@ import { createInkKoi, dabWidth, loadImage, paintDabs, tintPaper } from "./inkKo
 /* ---------- constants ---------- */
 
 const N = 13; // joints per koi
+const KOI_SIZE = 0.9; // size of every koi, length and width together
 const WIDTH = [0.55, 0.8, 0.95, 1, 0.98, 0.9, 0.8, 0.7, 0.58, 0.46, 0.36, 0.28, 0.22];
 const TAU = Math.PI * 2;
 /** Max bend between neighbouring segments (rad). 12 joints x 0.16 ≈ 110° from
@@ -257,7 +258,7 @@ const wrap = (a) => {
 };
 
 function makeKoi(i, x, y, S) {
-  const size = 0.9 + Math.random() * 0.4;
+  const size = KOI_SIZE * (0.9 + Math.random() * 0.4);
   const sc = S * size;
   const heading = Math.random() * TAU;
   const spacing = 17 * sc;
