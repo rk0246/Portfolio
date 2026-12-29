@@ -19,7 +19,12 @@
  *   - right-click (or a two-finger tap) scatters food; nearby koi crowd in
  *     and eat it
  *   - reduced motion: koi drift at ~15% speed, no water or reactions
+ *
+ * The koi are ink brush images on paper (inkKoi.js). The older flat koi drawn
+ * below (`drawKoi`) remain for ?koi=vector, and for browsers without WebGL 2.
  */
+
+import { createInkKoi, dabWidth, loadImage, paintDabs, tintPaper } from "./inkKoi.js";
 
 /* ---------- constants ---------- */
 
@@ -50,10 +55,12 @@ const C = {
  *   off  sideways offset as a share of the local half-width (-1..1)
  *   len  length along the body, in joint spacings
  *   wid  width as a share of the local half-width
+ * `ink` names the brush images in static/koi/; the rest is for the vector koi.
  */
 const TYPES = [
   {
     // 1. kohaku: white with red
+    ink: "kohaku",
     body: C.white,
     patches: [
       { at: 1.2, off: 0.1, len: 1.7, wid: 1.15, c: C.red },
@@ -63,6 +70,7 @@ const TYPES = [
   },
   {
     // 2. orange with white
+    ink: "tancho",
     body: C.orange,
     patches: [
       { at: 2.6, off: 0.3, len: 1.5, wid: 0.8, c: C.white },
@@ -71,6 +79,7 @@ const TYPES = [
   },
   {
     // 3. showa: black with red and white
+    ink: "showa",
     body: C.black,
     patches: [
       { at: 1.0, off: 0, len: 1.6, wid: 1.15, c: C.red },
@@ -81,6 +90,7 @@ const TYPES = [
   },
   {
     // 4. cream with gold
+    ink: "sumi",
     body: C.cream,
     patches: [
       { at: 2.1, off: -0.2, len: 2.1, wid: 0.95, c: C.gold },
@@ -89,6 +99,7 @@ const TYPES = [
   },
   {
     // 5. white with three red
+    ink: "kohaku2",
     body: C.white,
     patches: [
       { at: 1.5, off: -0.15, len: 1.6, wid: 1.0, c: C.red },
@@ -98,6 +109,7 @@ const TYPES = [
   },
   {
     // 6. solid red with two white
+    ink: "bekko",
     body: C.red,
     patches: [
       { at: 3.1, off: 0.3, len: 1.5, wid: 0.75, c: C.white },
@@ -110,6 +122,9 @@ const THEMES = {
   light: {
     bgIn: "#f7f9f9",
     bgOut: "#eef2f3",
+    paper: [240, 238, 229],
+    dab: [30, 27, 25],
+    paperShade: [66, 58, 50], // `shade` below turns greenish on warm paper
     shadow: "rgba(30, 50, 60, 0.12)",
     // Water shading: lit slopes in `hi`, shaded slopes in `shade`. Slopes
     // under `eps` stay clear; above it, alpha ramps up at `hiGain` / 0.55.
@@ -124,6 +139,9 @@ const THEMES = {
   dark: {
     bgIn: "#101619",
     bgOut: "#070a0b",
+    paper: [21, 20, 19],
+    dab: [227, 223, 212], // pale, like the black ink on the koi
+    paperShade: [0, 0, 0],
     shadow: "rgba(0, 0, 0, 0.4)",
     // Anything light reads loud on a dark pond: highlights are a dim
     // blue-grey, ramp up slowly, and faint swells stay clear. Black shading
@@ -291,6 +309,17 @@ export function startPond(canvas) {
   let theme = THEMES.light;
   let bg = null;
 
+  const wantsVector = new URLSearchParams(window.location.search).get("koi") === "vector";
+  let ink = wantsVector ? null : createInkKoi(dropInk); // null = vector koi
+  let grain = null; // the paper's fibre tile, once loaded
+  let dabs = []; // the food, as ink; repainted with the theme
+  function dropInk() {
+    if (!ink) return;
+    ink.destroy();
+    ink = null;
+    if (W) paintBg();
+  }
+
   let W = 0;
   let H = 0;
   let S = 1;
@@ -344,6 +373,15 @@ export function startPond(canvas) {
   /* ----- setup ----- */
 
   function paintBg() {
+    if (ink) {
+      bg = `rgb(${theme.paper})`;
+      dabs = paintDabs(theme.dab, theme.paper);
+      if (!grain) return;
+      const tile = tintPaper(grain, theme.paper);
+      bg = ctx.createPattern(tile, "repeat");
+      ink.setPaper(tile, theme === THEMES.dark);
+      return;
+    }
     bg = ctx.createRadialGradient(W / 2, H / 2, 0, W / 2, H / 2, Math.hypot(W, H) / 2);
     bg.addColorStop(0, theme.bgIn);
     bg.addColorStop(1, theme.bgOut);
@@ -421,6 +459,7 @@ export function startPond(canvas) {
       const [x, y] = pick(null, 0, 0);
       const k = makeKoi(i, x, y, S);
       koi.push(k);
+      ink?.load(k.type.ink);
     }
     for (const k of koi) retarget(k);
   }
@@ -454,7 +493,8 @@ export function startPond(canvas) {
     canvas.width = Math.round(W * dpr);
     canvas.height = Math.round(H * dpr);
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    paintBg();
+    ink?.resize(W, H, dpr);
+    if (!ink || !bg) paintBg(); // the paper is a repeating tile: any size fits
     initWater();
     if (force || big || countChanged || koi.length === 0) initKoi();
   }
@@ -548,7 +588,7 @@ export function startPond(canvas) {
   function shadeWater() {
     const { eps, hiGain, hiMax, shadeMax } = theme;
     const [hr, hg, hb] = theme.hi;
-    const [sr, sg, sb] = theme.shade;
+    const [sr, sg, sb] = ink ? theme.paperShade : theme.shade;
     for (let y = 1; y < gh - 1; y++) {
       const row = y * gw;
       for (let x = 1; x < gw - 1; x++) {
@@ -642,6 +682,12 @@ export function startPond(canvas) {
       const r = p.r * s;
       const bob = Math.sin(p.age * 2.4 + p.seed);
       ctx.globalAlpha = clamp((PELLET_LIFE - p.age) / 2, 0, 1);
+      if (ink) {
+        const w = dabWidth(r);
+        const dab = dabs[Math.floor(p.seed) % dabs.length];
+        ctx.drawImage(dab, p.x - w / 2, p.y + bob - w / 2, w, w);
+        continue;
+      }
       ctx.fillStyle = "rgba(32, 48, 56, 0.18)";
       ctx.beginPath();
       ctx.arc(p.x + 3 * S, p.y + 4 * S, r * 1.1, 0, TAU);
@@ -1049,6 +1095,9 @@ export function startPond(canvas) {
       raf = requestAnimationFrame(frame);
       return;
     }
+    // Moved to a screen of another pixel density: the size in CSS px is the
+    // same, so the ResizeObserver stays quiet.
+    if (slowSteps < 2 && dpr !== Math.min(window.devicePixelRatio || 1, 2)) resize();
     const dt = Math.min(0.05, last ? (ts - last) / 1000 : 0.016);
     last = ts;
     const now = performance.now();
@@ -1080,8 +1129,16 @@ export function startPond(canvas) {
 
     ctx.fillStyle = bg;
     ctx.fillRect(0, 0, W, H);
-    drawPellets();
-    for (const k of koi) drawKoi(k);
+    if (!ink) {
+      drawPellets();
+      for (const k of koi) drawKoi(k);
+    } else {
+      if (grain) {
+        ink.draw(koi, S);
+        ctx.drawImage(ink.canvas, 0, 0, W, H);
+      }
+      drawPellets(); // floating, so a koi passing under doesn't hide them
+    }
     if (waterOn()) paintWater(ticks > 0);
 
     // Too slow? First coarsen the water grid, then drop to 1x pixels.
@@ -1246,6 +1303,12 @@ export function startPond(canvas) {
 
   readTheme();
   resize(true);
+  if (ink) {
+    loadImage("/koi/paper.webp").then((img) => {
+      grain = img;
+      if (ink) paintBg();
+    }, dropInk);
+  }
 
   const ro = new ResizeObserver(() => resize());
   ro.observe(canvas);
@@ -1276,6 +1339,7 @@ export function startPond(canvas) {
 
   return () => {
     stop();
+    ink?.destroy();
     ro.disconnect();
     io.disconnect();
     mo.disconnect();
