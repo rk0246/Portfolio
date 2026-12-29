@@ -148,7 +148,7 @@ export function createInkKoi(onFail) {
     const e = (n - 1) * 2;
     let a = Math.atan2(p[e + 1] - p[e - 1], p[e] - p[e - 2]);
     // The same sway as the vector tail, spread along it as a curve.
-    const curl = Math.sin(k.phase - n * 0.3) * 0.15;
+    const curl = Math.sin(k.phase - n * 0.3) * 0.15 * (0.15 + 0.85 * k.effort);
     for (let i = n + 1; i <= last; i++) {
       a += curl;
       line[i * 2] = line[i * 2 - 2] + Math.cos(a) * spacing;
@@ -221,7 +221,7 @@ export function createInkKoi(onFail) {
     const { x, y, w, h } = PARTS.fin;
     const p = along(FIN_ROOT.x);
     // The vector fins' flap, as a turn away from the painted angle.
-    const flap = Math.sin(k.phase * 0.9) * 0.2;
+    const flap = Math.sin(k.finPhase) * 0.2;
     const turn = Math.atan2(0.85 + flap, 0.6) - Math.atan2(0.85, 0.6);
     const cos = Math.cos(turn);
     const sin = Math.sin(turn);

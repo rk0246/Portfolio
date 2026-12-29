@@ -8,7 +8,10 @@
  *
  * Behaviour:
  *   - fish-like swimming: a wave that grows toward the tail on a mostly rigid
- *     front, burst-and-glide speed, gentle wander, edge avoidance, separation
+ *     front, beating only while the koi pushes
+ *   - moods of random length (swim, glide, hover, dart), and a temperament each
+ *   - long irregular curves; now and then a trip off the page and back
+ *   - company: a koi sometimes swims with another for a while
  *   - curiosity: koi near a recently moved (mouse/pen) pointer swim over and
  *     circle it
  *   - water: the pond surface is a height field (a 2D wave equation on a
@@ -25,6 +28,43 @@
  */
 
 import { createInkKoi, dabWidth, loadImage, paintDabs, tintPaper } from "./inkKoi.js";
+
+/* ---------- tuning: how the koi move ----------
+   Lengths are px on a 1440 px wide screen; speeds are px/s there for a
+   middling koi. Times are seconds. */
+
+/** Usual swimming speed; each koi's own is 25% either side of it. */
+const CRUISE_SPEED = 50;
+/** Chance that a glide ends in a rest rather than more swimming, 0 to 1. */
+const REST_CHANCE = 0.3;
+/** How long a rest lasts, shortest and longest. */
+const REST_TIME = [3, 9];
+/** How long a koi keeps beating its tail, shortest and longest. */
+const SWIM_TIME = [1.5, 5];
+/** How long it then coasts, shortest and longest. */
+const GLIDE_TIME = [2.5, 6];
+/** Average time between darts for no reason, per koi. */
+const DART_EVERY = 45;
+/** Top speed of a dart. */
+const DART_SPEED = 210;
+/** Tail beats of a cruising koi, in radians per second (6.3 = one a second). */
+const TAIL_BEAT = 6;
+/** How far a koi's path bends away from the straight line, in radians. */
+const CURVE = 0.9;
+/** Average time a koi swims alone before it looks for company. */
+const COMPANY_EVERY = 25;
+/** How long it stays with the other koi, shortest and longest. */
+const COMPANY_TIME = [8, 22];
+/** How strongly it is drawn along (1 = as strongly as to its own waypoint). */
+const COMPANY_PULL = 1.3;
+/** How far past the edge a koi swims on a trip; it is about 300 long itself. */
+const OFF_PAGE = 420;
+/** Chance that a koi's next waypoint is a trip off the page, 0 to 1. */
+const TRIP_CHANCE = 0.16;
+/** Koi that must stay on the page: on wide screens, and on phones. */
+const MIN_IN_VIEW = [3, 2];
+/** Average length of a mood, to turn DART_EVERY into a chance per mood. */
+const MOOD_TIME = 4;
 
 /* ---------- constants ---------- */
 
@@ -250,6 +290,9 @@ export function subscribeFact(onChange) {
 
 /* ---------- small helpers ---------- */
 
+const between = ([a, b]) => a + Math.random() * (b - a);
+/** The share of a gap to close in `dt` at `rate` per second, at any frame rate. */
+const easing = (dt, rate) => 1 - Math.exp(-dt * rate);
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
 const wrap = (a) => {
   while (a > Math.PI) a -= TAU;
@@ -278,8 +321,26 @@ function makeKoi(i, x, y, S) {
     heading,
     speed: 30 * sc,
     phase: Math.random() * TAU,
-    seed: Math.random() * TAU,
-    period: 2.4 + Math.random() * 1.8,
+    finPhase: Math.random() * TAU,
+    effort: 0.5, // how hard it is pushing, 0..1, smoothed: drives the tail
+    turn: 0, // rad/s, smoothed
+    // temperament
+    cruise: 0.75 + Math.random() * 0.5,
+    restful: 0.4 + Math.random() * 1.2,
+    beat: (KOI_SIZE * 1.1) / size, // small koi beat faster
+    // mood
+    mood: "swim",
+    moodLeft: Math.random() * SWIM_TIME[1],
+    // the irregular drift of its path: an angle that eases toward `curveTo`
+    curve: 0,
+    curveTo: 0,
+    curveLeft: 0,
+    // company: the koi it is swimming with, and its place beside or behind it
+    buddy: null,
+    buddyLeft: Math.random() * COMPANY_EVERY,
+    slotBack: 0,
+    slotSide: 0,
+    trip: 0, // 0: on the page, 1: leaving, 2: outside, 3: on its way back
     // waypoint it is swimming toward, and a safety timeout (s) for reaching it
     tx: x,
     ty: y,
@@ -433,6 +494,8 @@ export function startPond(canvas) {
       if (self) {
         const hop = Math.hypot(x - fromX, y - fromY) / S;
         score -= 0.9 * Math.max(0, (hop - 450) / 450) + (hop < 160 ? 1 : 0);
+        // Somewhere ahead, so it takes a long curve and not a hairpin.
+        score -= 0.35 * (1 - Math.cos(Math.atan2(y - fromY, x - fromX) - self.heading));
       }
       score += Math.random() * 0.45;
       if (score > best) {
@@ -445,10 +508,111 @@ export function startPond(canvas) {
   }
 
   function retarget(k) {
-    const [x, y] = pick(k, k.spine[0], k.spine[1]);
+    const hx = k.spine[0];
+    const hy = k.spine[1];
+    k.targetLeft = 28 + Math.random() * 14;
+    if (k.trip === 1) {
+      // Off the page: carry on along that side, to come back somewhere else.
+      k.trip = 2;
+      const far = (OFF_PAGE - 30) * S;
+      const along = (Math.random() < 0.5 ? -1 : 1) * (250 + Math.random() * 350) * S;
+      const beside = hx < 0 || hx > W;
+      k.tx = clamp(beside ? k.tx : hx + along, -far, W + far);
+      k.ty = clamp(beside ? hy + along : k.ty, -far, H + far);
+      return;
+    }
+    if (k.trip === 2) k.trip = 3;
+    else if (!k.trip && !reduced && Math.random() < TRIP_CHANCE && mayLeave()) {
+      // Out over whichever edge it is heading for.
+      const cos = Math.cos(k.heading);
+      const sin = Math.sin(k.heading);
+      const toX = (cos > 0 ? W - hx : hx) / Math.max(1e-3, Math.abs(cos));
+      const toY = (sin > 0 ? H - hy : hy) / Math.max(1e-3, Math.abs(sin));
+      const far = (OFF_PAGE - 30) * S;
+      const reach = Math.min(toX, toY);
+      k.trip = 1;
+      k.buddy = null;
+      k.buddyLeft = COMPANY_EVERY;
+      k.tx = toX < toY ? (cos > 0 ? W + far : -far) : clamp(hx + cos * reach, 0, W);
+      k.ty = toX < toY ? clamp(hy + sin * reach, 0, H) : sin > 0 ? H + far : -far;
+      return;
+    }
+    const [x, y] = pick(k, hx, hy);
     k.tx = x;
     k.ty = y;
-    k.targetLeft = 28 + Math.random() * 14;
+  }
+
+  function mayLeave() {
+    let home = 0;
+    for (const k of koi) if (!k.trip) home++;
+    return home > MIN_IN_VIEW[W < 768 ? 1 : 0];
+  }
+
+  /** Bring a koi the new page size left behind back within reach. */
+  function gather(k) {
+    const out = k.trip ? OFF_PAGE * S : 0;
+    const dx = clamp(k.spine[0], -out, W + out) - k.spine[0];
+    const dy = clamp(k.spine[1], -out, H + out) - k.spine[1];
+    for (let j = 0; j < N; j++) {
+      k.spine[j * 2] += dx;
+      k.spine[j * 2 + 1] += dy;
+    }
+    if (!k.trip) retarget(k);
+    else if (k.tx < -out || k.tx > W + out || k.ty < -out || k.ty > H + out) {
+      k.trip = 2; // its next waypoint is on the page
+      retarget(k);
+    }
+  }
+
+  /* ----- moods ----- */
+
+  function nextMood(k) {
+    const dart = Math.random() < (MOOD_TIME / DART_EVERY);
+    if (dart && !k.trip) {
+      k.mood = "dart";
+      k.moodLeft = 0.35 + Math.random() * 0.3;
+      k.curveTo = (Math.random() - 0.5) * 2.4;
+    } else if (k.trip !== 2 && (k.mood === "swim" || k.mood === "dart")) {
+      k.mood = "glide";
+      k.moodLeft = between(GLIDE_TIME);
+    } else if (k.mood === "glide" && !k.trip && Math.random() < REST_CHANCE * k.restful) {
+      k.mood = "hover";
+      k.moodLeft = between(REST_TIME) * (0.6 + 0.4 * k.restful);
+    } else {
+      k.mood = "swim";
+      k.moodLeft = between(SWIM_TIME);
+    }
+  }
+
+  /** Look for a nearby koi to swim with. Never one that is already following
+      this one, or two would chase each other round. */
+  function findCompany(k) {
+    let bestD = 600 * S;
+    for (const o of koi) {
+      if (o === k || o.trip || o.buddy) continue;
+      const d = Math.hypot(o.spine[0] - k.spine[0], o.spine[1] - k.spine[1]);
+      if (d < bestD) {
+        bestD = d;
+        k.buddy = o;
+      }
+    }
+    if (!k.buddy) {
+      k.buddyLeft = 4 + Math.random() * 6;
+      return;
+    }
+    k.buddyLeft = between(COMPANY_TIME);
+    const o = k.buddy;
+    const side =
+      Math.cos(o.heading) * (k.spine[1] - o.spine[1]) - Math.sin(o.heading) * (k.spine[0] - o.spine[0]);
+    // Alongside, a little behind; or trailing past its tail.
+    const beside = Math.random() < 0.6;
+    k.slotBack = beside ? 30 + Math.random() * 80 : 290 + Math.random() * 50;
+    k.slotSide = (side > 0 ? 1 : -1) * (beside ? 85 + Math.random() * 35 : 25);
+  }
+
+  function leaveCompany(k) {
+    k.buddy = null;
+    k.buddyLeft = COMPANY_EVERY * (0.4 + Math.random() * 1.2);
   }
 
   function initKoi() {
@@ -470,6 +634,7 @@ export function startPond(canvas) {
     const decay = Math.exp(-dt / 30);
     for (let i = 0; i < heat.length; i++) heat[i] *= decay;
     for (const k of koi) {
+      if (k.trip) continue;
       const c =
         clamp(Math.floor(k.spine[1] / heatCH), 0, HEAT_ROWS - 1) * HEAT_COLS +
         clamp(Math.floor(k.spine[0] / heatCW), 0, HEAT_COLS - 1);
@@ -498,6 +663,7 @@ export function startPond(canvas) {
     if (!ink || !bg) paintBg(); // the paper is a repeating tile: any size fits
     initWater();
     if (force || big || countChanged || koi.length === 0) initKoi();
+    else for (const k of koi) gather(k);
   }
 
   function initWater() {
@@ -707,12 +873,14 @@ export function startPond(canvas) {
 
   /* ----- simulation ----- */
 
-  function step(k, dt, time, now) {
+  function step(k, dt, now) {
     const sc = S * k.size;
     const spacing = 17 * sc;
     const hx = k.spine[0];
     const hy = k.spine[1];
-    const motion = reduced ? 0.15 : 1;
+    // Reduced motion slows what can be seen; one caught off the page still
+    // swims back at full speed.
+    const slow = reduced && hx > 0 && hx < W && hy > 0 && hy < H;
 
     // Start a pending startle once its reaction delay has passed.
     if (k.fleeDelay >= 0) {
@@ -727,23 +895,31 @@ export function startPond(canvas) {
     }
     k.bend *= Math.exp(-dt * 4.2);
 
+    // Back on the page: the trip is over.
+    const inset = 40 * S;
+    if (k.trip === 3 && hx > inset && hx < W - inset && hy > inset && hy < H - inset) k.trip = 0;
+
     let vx = 0;
     let vy = 0;
-    let turnRate = 1.5;
-    let target;
-    let ease = 1.5;
+    let target; // speed to reach, px/s
+    let push; // effort to reach, 0..1
+    let ease; // how fast the speed follows, per second
+    let turnRate; // most it turns, rad/s
+    let turnEase; // how fast the turn follows, per second
+    const fleeing = k.fleeLeft > 0;
 
-    // Soft walls: a push away from each edge that ramps up (squared) over
-    // the last 70*S px.
+    // Soft walls: a push back that ramps up (squared) from 70*S inside a line.
+    // The line is the page's edge, or well outside it for a koi on a trip.
     const wall = 70 * S;
-    const pushL = hx < wall ? ((wall - hx) / wall) ** 2 : 0;
-    const pushR = W - hx < wall ? ((wall - (W - hx)) / wall) ** 2 : 0;
-    const pushT = hy < wall ? ((wall - hy) / wall) ** 2 : 0;
-    const pushB = H - hy < wall ? ((wall - (H - hy)) / wall) ** 2 : 0;
+    const out = k.trip ? (OFF_PAGE + 60) * S : fleeing ? 0 : 25 * S;
+    const pushL = hx + out < wall ? ((wall - hx - out) / wall) ** 2 : 0;
+    const pushR = W - hx + out < wall ? ((wall - (W - hx) - out) / wall) ** 2 : 0;
+    const pushT = hy + out < wall ? ((wall - hy - out) / wall) ** 2 : 0;
+    const pushB = H - hy + out < wall ? ((wall - (H - hy) - out) / wall) ** 2 : 0;
     const wallX = pushL - pushR;
     const wallY = pushT - pushB;
 
-    if (k.fleeLeft > 0) {
+    if (fleeing) {
       // Flee straight away from the startle point, fast, decaying.
       k.fleeLeft -= dt * 1000;
       const u = clamp(k.fleeLeft / k.fleeDur, 0, 1);
@@ -753,8 +929,13 @@ export function startPond(canvas) {
       vx += (ax / d) * 3 + wallX * 2.5;
       vy += (ay / d) * 3 + wallY * 2.5;
       target = (45 + 520 * Math.pow(u, 1.6)) * sc;
+      push = u > 0.3 ? 1 : 0.2;
       turnRate = 7.5 * u + 1.4;
+      turnEase = 18;
       ease = 9;
+      if (k.buddy) leaveCompany(k);
+      k.mood = "glide";
+      k.moodLeft = 1.5;
     } else {
       const food = nearestFood(hx, hy);
       if (food) {
@@ -765,70 +946,169 @@ export function startPond(canvas) {
         vx += (fdx / fd) * 3 + wallX * 1.2;
         vy += (fdy / fd) * 3 + wallY * 1.2;
         target = (fd < 60 * S ? 30 : fd < 160 * S ? 55 : 85) * sc;
+        push = fd < 60 * S ? 0.45 : 0.9;
         turnRate = 2.8;
+        turnEase = 10;
+        ease = 1.5;
         if (fd < 15 * S) {
           food.eaten = 0;
           poke(food.x, food.y, -0.35, 4);
         }
       } else {
-        // Head for this koi's waypoint, weaving rather than beelining.
+        k.moodLeft -= dt;
+        if (k.moodLeft <= 0) nextMood(k);
+        const cruise = CRUISE_SPEED * k.cruise * sc;
+        // Coasting loses speed slowly; pushing gains it.
+        ease = 0.3 + 1.1 * k.effort;
+        push = 0;
+        if (reduced) {
+          target = 0.8 * cruise;
+          push = 0.5;
+        } else if (k.mood === "swim") {
+          target = cruise;
+          push = 0.85;
+        } else if (k.mood === "glide") {
+          target = 0.3 * cruise;
+        } else if (k.mood === "hover") {
+          target = 3 * sc;
+          ease = 0.8;
+        } else {
+          target = DART_SPEED * sc;
+          push = 1;
+          ease = 5;
+        }
+
+        // Its own path: toward the waypoint, bent by a slow irregular drift.
+        k.curveLeft -= dt;
+        if (k.curveLeft <= 0) {
+          k.curveTo = (Math.random() * 2 - 1) * CURVE;
+          k.curveLeft = 3 + Math.random() * 7;
+        }
+        k.curve += (k.curveTo - k.curve) * easing(dt, 0.5);
         k.targetLeft -= dt;
-        if (Math.hypot(k.tx - hx, k.ty - hy) < 40 * S || k.targetLeft <= 0) retarget(k);
         const tdx = k.tx - hx;
         const tdy = k.ty - hy;
         const td = Math.hypot(tdx, tdy) || 1;
-        const weave = k.heading + Math.sin(time * 0.5 + k.seed) * 0.8;
-        vx += (tdx / td) * 1.1 + Math.cos(weave) * 0.8 + wallX * 2.4;
-        vy += (tdy / td) * 1.1 + Math.sin(weave) * 0.8 + wallY * 2.4;
-      }
+        const line = Math.atan2(tdy, tdx);
+        // Arrived, out of time, or it slipped past: circling it looks lost.
+        const passed = td < 220 * S && Math.cos(line - k.heading) < 0;
+        if (td < (k.trip ? 60 : 100) * S || passed || k.targetLeft <= 0) retarget(k);
+        const way = line + k.curve * Math.min(1, td / (300 * S));
+        let own = 1;
 
-      // Separation: a squared falloff out to 260*S — only 55*S around
-      // food, so the koi crowd in.
-      const sep = (food ? 55 : 260) * S;
-      for (const o of koi) {
-        if (o === k) continue;
-        const dx = hx - o.spine[0];
-        const dy = hy - o.spine[1];
-        const d = Math.hypot(dx, dy);
-        if (d > 0 && d < sep) {
-          const f = 1.5 * (1 - d / sep) ** 2;
-          vx += (dx / d) * f;
-          vy += (dy / d) * f;
+        // Company: keep a loose place beside or behind the other koi.
+        k.buddyLeft -= dt;
+        if (!reduced && !k.trip && !k.buddy && k.buddyLeft <= 0) findCompany(k);
+        const b = k.buddy;
+        if (b && (k.buddyLeft <= 0 || b.trip || b.fleeLeft > 0 || reduced)) leaveCompany(k);
+        else if (b) {
+          const cos = Math.cos(b.heading);
+          const sin = Math.sin(b.heading);
+          let gx = b.spine[0] - (cos * k.slotBack + sin * k.slotSide) * S - hx;
+          let gy = b.spine[1] - (sin * k.slotBack - cos * k.slotSide) * S - hy;
+          const ahead = (gx * cos + gy * sin) / S;
+          // Its place is behind it: slow down and wait, don't turn back.
+          if (ahead < 0) {
+            gx -= ahead * S * cos;
+            gy -= ahead * S * sin;
+          }
+          const gd = Math.hypot(gx, gy) || 1;
+          const near = Math.min(1, gd / (150 * S));
+          own = 0.3;
+          vx += COMPANY_PULL * ((gx / gd) * near + cos * (1 - near));
+          vy += COMPANY_PULL * ((gy / gd) * near + sin * (1 - near));
+          // Fall in with its pace, a little quicker while catching up.
+          target = clamp(b.speed + ahead * 0.35 * sc, 3 * sc, 1.7 * CRUISE_SPEED * sc);
+          push = clamp((target - k.speed) / (12 * sc), 0, 0.9);
         }
+        vx += Math.cos(way) * own + wallX * 2.4;
+        vy += Math.sin(way) * own + wallY * 2.4;
+
+        // Keep off the others, measured to the nearest part of their body.
+        let crowd = 0;
+        for (const o of koi) {
+          if (o === k) continue;
+          const sep = (o === b || o.buddy === k ? 95 : 190) * S;
+          let dx = 0;
+          let dy = 0;
+          let d = Infinity;
+          for (let j = 0; j < N; j += 4) {
+            const ox = hx - o.spine[j * 2];
+            const oy = hy - o.spine[j * 2 + 1];
+            const od = Math.hypot(ox, oy);
+            if (od < d) {
+              d = od;
+              dx = ox;
+              dy = oy;
+            }
+          }
+          if (d > 0 && d < sep) {
+            const f = (1 - d / sep) ** 2;
+            crowd = Math.max(crowd, f);
+            vx += (dx / d) * f * 2.2;
+            vy += (dy / d) * f * 2.2;
+          }
+        }
+
+        // Curiosity toward a recently moved pointer.
+        let curious = 0;
+        if (!reduced && now - lastMove < 2500 && now > skittishUntil) {
+          const dx = px - hx;
+          const dy = py - hy;
+          const d = Math.hypot(dx, dy);
+          if (d < 420 && d > 0) {
+            curious = 1;
+            const close = 110 * S;
+            const f = d < close ? -0.9 : 1.8;
+            vx += (dx / d) * f;
+            vy += (dy / d) * f;
+            // A sideways pull so they circle instead of stacking.
+            if (d < close * 1.6) {
+              vx += (-dy / d) * 0.8;
+              vy += (dx / d) * 0.8;
+            }
+          }
+        }
+
+        // Something to turn away from or go and see: wake up and swim.
+        const urge = Math.min(1, Math.max(Math.abs(wallX), Math.abs(wallY), crowd * 1.5, curious));
+        if (urge > 0.25) {
+          target = Math.max(target, cruise * (0.6 + 0.5 * urge));
+          push = Math.max(push, 0.4 + 0.5 * urge);
+        }
+        // Long curves; tighter only for a reason, and hardly any while still.
+        turnRate = (0.45 + 1.05 * urge) * clamp(k.speed / (22 * sc), 0.15, 1);
+        turnEase = 2.5;
       }
 
-      // Curiosity toward a recently moved pointer (not while eating).
-      if (!food && !reduced && now - lastMove < 2500 && now > skittishUntil) {
-        const dx = px - hx;
-        const dy = py - hy;
-        const d = Math.hypot(dx, dy);
-        if (d < 420 && d > 0) {
-          const close = 110 * S;
-          const f = d < close ? -0.9 : 1.8;
-          vx += (dx / d) * f;
-          vy += (dy / d) * f;
-          // A sideways pull so they circle instead of stacking.
-          if (d < close * 1.6) {
-            vx += (-dy / d) * 0.8;
-            vy += (dx / d) * 0.8;
+      // Crowd in round the food, only just apart.
+      if (food) {
+        const sep = 55 * S;
+        for (const o of koi) {
+          if (o === k) continue;
+          const dx = hx - o.spine[0];
+          const dy = hy - o.spine[1];
+          const d = Math.hypot(dx, dy);
+          if (d > 0 && d < sep) {
+            const f = 1.5 * (1 - d / sep) ** 2;
+            vx += (dx / d) * f;
+            vy += (dy / d) * f;
           }
         }
       }
-
-      // Burst and glide.
-      if (!food) target = (26 + 40 * Math.max(0, Math.sin((time / k.period) * TAU + k.seed))) * sc;
     }
 
-    // Turn toward the desired direction at a limited rate.
-    const want = Math.atan2(vy, vx);
-    const diff = wrap(want - k.heading);
-    const maxTurn = turnRate * dt;
-    k.heading = wrap(k.heading + clamp(diff, -maxTurn, maxTurn));
+    // Turn toward the desired direction. The turn itself eases in and out.
+    const diff = wrap(Math.atan2(vy, vx) - k.heading);
+    const turn = clamp(diff * turnEase * 0.4, -turnRate, turnRate);
+    k.turn += (turn - k.turn) * easing(dt, turnEase);
+    k.heading = wrap(k.heading + k.turn * dt);
     // The head can't point further off the body's line than a real fish's
     // neck allows — it has to swim the body round, not spin in place.
     const bodyDir = Math.atan2(k.spine[1] - k.spine[3], k.spine[0] - k.spine[2]);
     k.heading = wrap(bodyDir + clamp(wrap(k.heading - bodyDir), -HEAD_LIMIT, HEAD_LIMIT));
-    k.speed += (target * motion - k.speed) * Math.min(1, dt * ease);
+    k.speed += (target * (slow ? 0.15 : 1) - k.speed) * easing(dt, ease);
+    k.effort += (push - k.effort) * easing(dt, fleeing || k.mood === "dart" ? 14 : 2.5);
 
     // Move the head, then let the chain follow — with a joint limit, so each
     // segment can only angle so far from the one ahead of it. Without it a
@@ -846,9 +1126,13 @@ export function startPond(canvas) {
       prevAngle = angle;
     }
 
-    // Swim wave: rigid front, swinging tail.
-    const amp = sc * (7 + 16 * Math.min(1, k.speed / (200 * sc)));
-    k.phase += dt * (4 + k.speed / (18 * sc)) * (reduced ? 0.4 : 1);
+    // Swim wave: rigid front, swinging tail. It beats with the effort, and all
+    // but stops while the koi coasts.
+    const amp = sc * (0.8 + k.effort * (8 + 15 * Math.min(1, k.speed / (200 * sc))));
+    const beat = 0.5 + k.effort * (TAIL_BEAT * 0.6 + k.speed / (18 * sc));
+    k.phase += dt * beat * k.beat * (reduced ? 0.4 : 1);
+    // The side fins keep sculling, slowly, to hold it still.
+    k.finPhase += dt * (1.8 + 4 * k.effort) * k.beat * (reduced ? 0.4 : 1);
 
     // Sideways offsets the swim wave and the startle C-bend ask for.
     for (let j = 0; j < N; j++) {
@@ -945,7 +1229,7 @@ export function startPond(canvas) {
     dy /= d;
     const nx = -dy;
     const ny = dx;
-    const sway = Math.sin(k.phase - N * 0.3) * 0.35;
+    const sway = Math.sin(k.phase - N * 0.3) * 0.35 * (0.15 + 0.85 * k.effort);
     const L = sp * 2.3;
     const Wd = sp * 1.15;
     const tx = bx + dx * L;
@@ -990,7 +1274,7 @@ export function startPond(canvas) {
     const bd = Math.hypot(bx, by) || 1;
     bx /= bd;
     by /= bd;
-    const flap = Math.sin(k.phase * 0.9) * 0.2;
+    const flap = Math.sin(k.finPhase) * 0.2;
     ctx.globalAlpha = 0.62;
     ctx.fillStyle = k.type.body;
     for (let s = -1; s <= 1; s += 2) {
@@ -1102,10 +1386,9 @@ export function startPond(canvas) {
     const dt = Math.min(0.05, last ? (ts - last) / 1000 : 0.016);
     last = ts;
     const now = performance.now();
-    const time = now / 1000;
 
     stepPellets(dt);
-    for (const k of koi) step(k, dt, time, now);
+    for (const k of koi) step(k, dt, now);
     stepHeat(dt);
 
     let ticks = 0;
