@@ -24,7 +24,7 @@
  * below (`drawKoi`) remain for ?koi=vector, and for browsers without WebGL 2.
  */
 
-import { createInkKoi, loadImage, tintPaper } from "./inkKoi.js";
+import { createInkKoi, dabWidth, loadImage, paintDabs, tintPaper } from "./inkKoi.js";
 
 /* ---------- constants ---------- */
 
@@ -123,6 +123,7 @@ const THEMES = {
     bgIn: "#f7f9f9",
     bgOut: "#eef2f3",
     paper: [240, 238, 229],
+    dab: [30, 27, 25],
     paperShade: [66, 58, 50], // `shade` below turns greenish on warm paper
     shadow: "rgba(30, 50, 60, 0.12)",
     // Water shading: lit slopes in `hi`, shaded slopes in `shade`. Slopes
@@ -139,6 +140,7 @@ const THEMES = {
     bgIn: "#101619",
     bgOut: "#070a0b",
     paper: [21, 20, 19],
+    dab: [227, 223, 212], // pale, like the black ink on the koi
     paperShade: [0, 0, 0],
     shadow: "rgba(0, 0, 0, 0.4)",
     // Anything light reads loud on a dark pond: highlights are a dim
@@ -310,7 +312,10 @@ export function startPond(canvas) {
   const wantsVector = new URLSearchParams(window.location.search).get("koi") === "vector";
   let ink = wantsVector ? null : createInkKoi(dropInk); // null = vector koi
   let grain = null; // the paper's fibre tile, once loaded
+  let dabs = []; // the food, as ink; repainted with the theme
   function dropInk() {
+    if (!ink) return;
+    ink.destroy();
     ink = null;
     if (W) paintBg();
   }
@@ -370,6 +375,7 @@ export function startPond(canvas) {
   function paintBg() {
     if (ink) {
       bg = `rgb(${theme.paper})`;
+      dabs = paintDabs(theme.dab, theme.paper);
       if (!grain) return;
       const tile = tintPaper(grain, theme.paper);
       bg = ctx.createPattern(tile, "repeat");
@@ -676,6 +682,12 @@ export function startPond(canvas) {
       const r = p.r * s;
       const bob = Math.sin(p.age * 2.4 + p.seed);
       ctx.globalAlpha = clamp((PELLET_LIFE - p.age) / 2, 0, 1);
+      if (ink) {
+        const w = dabWidth(r);
+        const dab = dabs[Math.floor(p.seed) % dabs.length];
+        ctx.drawImage(dab, p.x - w / 2, p.y + bob - w / 2, w, w);
+        continue;
+      }
       ctx.fillStyle = "rgba(32, 48, 56, 0.18)";
       ctx.beginPath();
       ctx.arc(p.x + 3 * S, p.y + 4 * S, r * 1.1, 0, TAU);
@@ -1083,6 +1095,9 @@ export function startPond(canvas) {
       raf = requestAnimationFrame(frame);
       return;
     }
+    // Moved to a screen of another pixel density: the size in CSS px is the
+    // same, so the ResizeObserver stays quiet.
+    if (slowSteps < 2 && dpr !== Math.min(window.devicePixelRatio || 1, 2)) resize();
     const dt = Math.min(0.05, last ? (ts - last) / 1000 : 0.016);
     last = ts;
     const now = performance.now();
@@ -1114,12 +1129,15 @@ export function startPond(canvas) {
 
     ctx.fillStyle = bg;
     ctx.fillRect(0, 0, W, H);
-    drawPellets();
     if (!ink) {
+      drawPellets();
       for (const k of koi) drawKoi(k);
-    } else if (grain) {
-      ink.draw(koi, S);
-      ctx.drawImage(ink.canvas, 0, 0, W, H);
+    } else {
+      if (grain) {
+        ink.draw(koi, S);
+        ctx.drawImage(ink.canvas, 0, 0, W, H);
+      }
+      drawPellets(); // floating, so a koi passing under doesn't hide them
     }
     if (waterOn()) paintWater(ticks > 0);
 

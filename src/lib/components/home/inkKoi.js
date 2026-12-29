@@ -260,7 +260,7 @@ export function createInkKoi(onFail) {
     },
     destroy() {
       canvas.removeEventListener("webglcontextlost", onFail);
-      gl.getExtension("WEBGL_lose_context")?.loseContext();
+      if (!gl.isContextLost()) gl.getExtension("WEBGL_lose_context")?.loseContext();
     },
   };
 }
@@ -287,3 +287,46 @@ export function tintPaper(grain, base) {
   c.putImageData(image, 0, 0);
   return tile;
 }
+
+/* ----- food ----- */
+
+const DAB = 64; // px, a dab's square image
+const DAB_R = 16; // px, the ink inside it; the rest is the pale ring
+
+/** One dab of ink as RGBA bytes. The ring of bare paper round it is what shows
+    on a dark koi; on paper it disappears. */
+export function dabPixels(ink, paper, n) {
+  const px = new Uint8ClampedArray(DAB * DAB * 4);
+  const fade = (from, to, x) => {
+    const t = Math.min(1, Math.max(0, (to - x) / (to - from)));
+    return t * t * (3 - 2 * t);
+  };
+  for (let i = 0; i < DAB * DAB; i++) {
+    const x = ((i % DAB) + 0.5 - DAB / 2) / DAB_R;
+    const y = (Math.floor(i / DAB) + 0.5 - DAB / 2) / DAB_R;
+    const a = Math.atan2(y, x);
+    const d = Math.hypot(x, y);
+    const wobble = (n) => 0.08 * Math.sin(2 * a + n * 2.4) + 0.06 * Math.sin(3 * a + n * 4.1) + 0.04 * Math.sin(5 * a + n);
+    const core = fade(0.6, 1.2, d / (1 + wobble(n)));
+    // The ink pools to one side, and bleeds faintly past its edge.
+    const dab = core * (0.88 + 0.1 * Math.min(1, d) * Math.sin(a + n)) + 0.15 * (1 - core) * fade(0.9, 1.6, d);
+    const ring = 0.8 * (1 - dab) * fade(1, 1.7, d / (1 + wobble(n + 3)));
+    const alpha = dab + ring;
+    for (let c = 0; c < 3; c++) px[i * 4 + c] = alpha ? (ink[c] * dab + paper[c] * ring) / alpha : 0;
+    px[i * 4 + 3] = alpha * 255;
+  }
+  return px;
+}
+
+/** Six dabs, no two the same shape, each drawn once to its own canvas. */
+export function paintDabs(ink, paper) {
+  return Array.from({ length: 6 }, (_, n) => {
+    const canvas = document.createElement("canvas");
+    canvas.width = canvas.height = DAB;
+    canvas.getContext("2d").putImageData(new ImageData(dabPixels(ink, paper, n), DAB), 0, 0);
+    return canvas;
+  });
+}
+
+/** Width to draw a dab at, so its ink has radius `r`. */
+export const dabWidth = (r) => (r * DAB) / DAB_R;
