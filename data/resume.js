@@ -1,8 +1,7 @@
 /**
  * Resume content, transcribed from the PDF in /static/resume.pdf.
  *
- * The page leads with experience and projects; education and skills sit beside
- * them (the PDF puts education first).
+ * The page is one column: education, experience, projects, then skills.
  *
  * Wording stays close to the PDF's own phrasing on purpose.
  *
