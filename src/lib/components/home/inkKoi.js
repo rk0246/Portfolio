@@ -79,7 +79,10 @@ export function createInkKoi(onFail) {
     gl.attachShader(program, shader);
   }
   gl.linkProgram(program);
-  if (!gl.getProgramParameter(program, gl.LINK_STATUS)) return null;
+  if (!gl.getProgramParameter(program, gl.LINK_STATUS)) {
+    gl.getExtension("WEBGL_lose_context")?.loseContext();
+    return null;
+  }
   gl.useProgram(program);
   const uSize = gl.getUniformLocation(program, "size");
   const uDark = gl.getUniformLocation(program, "dark");
@@ -115,14 +118,19 @@ export function createInkKoi(onFail) {
 
   let paper = null;
   const fish = {}; // name -> { body, tail, fin } textures, filled as they load
+  // One fish at a time, so on a slow connection the first is in the water early
+  // rather than all of them late.
+  let queue = Promise.resolve();
   function load(name) {
     if (fish[name]) return;
     const f = (fish[name] = {});
-    for (const part of Object.keys(PARTS)) {
-      loadImage(`/koi/${name}-${part}.webp`).then((img) => {
-        f[part] = texture(0, img, gl.CLAMP_TO_EDGE);
-      }, onFail);
-    }
+    const loadPart = async (part) => {
+      const img = await loadImage(`/koi/${name}-${part}.webp`);
+      f[part] = texture(0, img, gl.CLAMP_TO_EDGE);
+    };
+    queue = queue
+      .then(() => gl.isContextLost() || Promise.all(Object.keys(PARTS).map(loadPart)))
+      .catch(onFail);
   }
 
   /* ----- the spine, extended past both ends ----- */
@@ -283,6 +291,7 @@ export function tintPaper(grain, base) {
   for (let i = 0; i < d.length; i += 4) {
     const f = (d[i] - 128) / 12;
     for (let n = 0; n < 3; n++) d[i + n] = base[n] + f;
+    d[i + 3] = 255; // browsers that resist fingerprinting hand back altered pixels
   }
   c.putImageData(image, 0, 0);
   return tile;
