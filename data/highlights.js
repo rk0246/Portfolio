@@ -30,7 +30,6 @@
  *   when: string,
  *   title: string,
  *   body: string,
- *   tags?: string[],
  *   images?: HighlightImage[],
  *   videos?: HighlightVideo[],
  *   link?: { label: string, href: string },
