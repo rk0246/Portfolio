@@ -7,35 +7,42 @@
 
 <svelte:head><title>{`Contact — ${site.name}`}</title></svelte:head>
 
-<PageShell wide>
-  <h1 class="text-[clamp(1.5rem,7.6vw,5rem)] leading-tight font-semibold tracking-[-0.04em]">
-    <a href="mailto:{site.email}" class="transition-colors hover:text-red">{site.email}</a>
-  </h1>
-
-  <!-- On wide screens the rules above and below the list run the full width, so
-       both columns share them and the links after this read as the page's foot. -->
-  <section
-    class="mt-8 grid gap-10 sm:mt-12 lg:grid-cols-[minmax(0,1fr)_minmax(0,34rem)] lg:gap-16
-      lg:border-y lg:border-border"
+<PageShell
+  title="Contact"
+  lede={[
+    "Feel free to reach out by email, or connect with me on LinkedIn!",
+    `${site.status}.`,
+  ]}
+>
+  <a
+    href="mailto:{site.email}"
+    class="group inline-flex items-baseline gap-3 type-ui
+      text-[clamp(1.5rem,5vw,2.75rem)] tracking-tight
+      transition-colors hover:text-red"
   >
-    <div class="lg:flex lg:flex-col lg:justify-between lg:pt-3 lg:pb-4.5">
-      <div class="space-y-1 type-lead text-muted">
-        <p>Email is the best way to reach me.</p>
-        <p>{site.status}.</p>
-      </div>
-      <p class="mt-5 flex items-center gap-1.5 type-meta">
-        <Icon name="pin" size={14} />
-        {site.location}
-      </p>
-    </div>
-    <ul aria-label="Elsewhere" class="divide-y divide-border border-y border-border lg:border-y-0">
+    {site.email}
+    <span
+      class="translate-y-0 transition-transform duration-280 group-hover:-translate-y-1"
+    >
+      <Icon name="arrowUpRight" size={22} />
+    </span>
+  </a>
+
+  <p class="mt-4 flex items-center gap-1.5 type-meta">
+    <Icon name="pin" size={14} />
+    {site.location}
+  </p>
+
+  <section class="mt-14 border-t border-border pt-10">
+    <h2 class="type-eyebrow">Elsewhere</h2>
+    <ul class="mt-6 divide-y divide-border border-y border-border">
       {#each site.socials as social (social.label)}
         <li>
           <a
             href={social.href}
             target="_blank"
             rel="noreferrer noopener"
-            class="group flex items-center justify-between gap-4 py-4
+            class="group flex items-center justify-between gap-4 pt-4 pb-[18.5px]
               transition-colors hover:text-red"
           >
             <span class="flex items-center gap-3 type-heading">
