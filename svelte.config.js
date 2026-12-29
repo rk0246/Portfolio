@@ -16,7 +16,7 @@ const svelteEventCapture = sha256("this.__e=event");
 export default {
   kit: {
     adapter: adapter(),
-    // data/ stays at the repo root: scripts/photos.mjs writes into it.
+    // The page text lives in data/, at the repo root.
     alias: { $data: "data" },
     // "hash", not "auto": /photography and /youtube are cached for an hour, and
     // a nonce frozen into a cached page is no protection.

@@ -91,7 +91,6 @@ their servers rather than copied, and a tracking request for each download.
 | `npm run preview` | Serve the production build locally |
 | `npm run check` | `svelte-check` |
 | `npm run about-images` | Make the WebP copies of the photos in `static/about/` |
-| `npm run photos` | Turn local originals in `photos-src/` into `data/photos.js`; left from before Unsplash, no page uses it |
 | `node --test src/lib/server/cache.test.js` | Test the server cache |
 | `node scripts/perf-home.mjs` | Frame times of the koi pond |
 | `node scripts/perf-lighthouse.mjs` | Lighthouse runs |
