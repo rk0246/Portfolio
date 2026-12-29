@@ -9,10 +9,7 @@
 
 <PageShell
   title="Contact"
-  lede={[
-    "Feel free to reach out by email, or connect with me on LinkedIn!",
-    `${site.status}.`,
-  ]}
+  lede="Feel free to reach out by email, or connect with me on LinkedIn!"
 >
   <a
     href="mailto:{site.email}"
