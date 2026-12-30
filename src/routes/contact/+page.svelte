@@ -9,20 +9,17 @@
 
 <PageShell
   title="Contact"
-  lede={[
-    "Feel free to reach out by email, or connect with me on LinkedIn!",
-    `${site.status}.`,
-  ]}
+  lede="Feel free to reach out by email, or connect with me on LinkedIn!"
 >
   <a
     href="mailto:{site.email}"
     class="group inline-flex items-baseline gap-3 type-ui
       text-[clamp(1.5rem,5vw,2.75rem)] tracking-tight
-      transition-colors duration-200 hover:text-red"
+      transition-colors hover:text-red"
   >
     {site.email}
     <span
-      class="translate-y-0 transition-transform duration-250 ease-[var(--ease-tile)] group-hover:-translate-y-1"
+      class="translate-y-0 transition-transform duration-280 group-hover:-translate-y-1"
     >
       <Icon name="arrowUpRight" size={22} />
     </span>
@@ -42,7 +39,7 @@
             href={social.href}
             target="_blank"
             rel="noreferrer noopener"
-            class="group flex items-baseline justify-between gap-4 py-4
+            class="group flex items-center justify-between gap-4 pt-4 pb-[18.5px]
               transition-colors hover:text-red"
           >
             <span class="flex items-center gap-3 type-heading">

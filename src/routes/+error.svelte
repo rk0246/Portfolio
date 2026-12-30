@@ -28,7 +28,7 @@
   <a
     href="/"
     class="mt-8 inline-flex items-center rounded-xl border border-border bg-surface px-4 py-2.5 type-ui
-      transition-[border-color,color,transform] duration-200 ease-[var(--ease-tile)]
+      transition-[border-color,color,transform] duration-150 ease-[var(--ease-tile)]
       hover:-translate-y-0.5 hover:border-red hover:text-red"
   >
     Back to the pond

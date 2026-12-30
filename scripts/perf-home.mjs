@@ -3,7 +3,7 @@
  *
  *   node scripts/perf-home.mjs [baseUrl] [out.json]
  *
- * Run against a production server (next build && next start), never dev.
+ * Run against a production server (npm run build && npm run preview), never dev.
  * Drives the installed Chrome through playwright-core. For each viewport
  * (1440x900 desktop, 390x844 touch phone) and CPU throttle (1x, 4x) it records
  * rAF frame intervals and long tasks over three 10 s phases:

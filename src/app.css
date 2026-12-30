@@ -9,7 +9,7 @@
 
    One accent: red. It carries identity and current state (the active dock item,
    a selection, a company name) as well as every interaction (hover, focus,
-   links, the grid trail). Black, white and red only.
+   links). Black, white and red only.
 
    Plain @theme (not @theme inline) is deliberate: utilities compile to
    var(--color-x), so the dark block further down can re-point the same tokens
@@ -31,7 +31,17 @@
   --font-display: "Gasoek One", ui-sans-serif, system-ui, sans-serif;
   --font-mono: initial;
 
-  --ease-tile: cubic-bezier(0.4, 0, 0.2, 1);
+  /* Three radii: 6px, 14px and rounded-full. 2xl is 14px too, for markup that
+     already says rounded-2xl. Any other rounded-* name does nothing. */
+  --radius-*: initial;
+  --radius-lg: 6px;
+  --radius-xl: 14px;
+  --radius-2xl: 14px;
+
+  /* One curve, at two lengths: 150ms for colour, 280ms for movement. */
+  --ease-tile: cubic-bezier(0.22, 1, 0.36, 1);
+  --default-transition-duration: 150ms;
+  --default-transition-timing-function: var(--ease-tile);
 }
 
 /* Dark theme. Same two accents — only the neutrals move.
@@ -86,7 +96,7 @@ html[data-theme="dark"] {
   :focus-visible {
     outline: 2px solid var(--color-red);
     outline-offset: 3px;
-    border-radius: 4px;
+    border-radius: var(--radius-lg);
   }
 }
 
@@ -97,10 +107,6 @@ html[data-theme="dark"] {
    they take variants (md:, hover:) and a plain utility after them (a colour,
    a size) still wins.
 --------------------------------------------------------------------------- */
-@utility tnum {
-  font-variant-numeric: tabular-nums;
-}
-
 @utility type-display {
   font-family: var(--font-display);
   font-weight: 400;
@@ -189,18 +195,9 @@ html[data-theme="dark"] {
 }
 
 /* ---------------------------------------------------------------------------
-   Home page: the canvas.
-
-   Entirely 2D, and now straight on — the grid faces the viewer with no rotation
-   and no foreshortening. There is no `perspective`, no `transform-style:
-   preserve-3d`, no translateZ and no backface culling anywhere on the page.
-
-   Two consequences of dropping the tilt: the stacked name lines are centred on
-   screen as well as in layout (a rotation used to shift the lower line
-   sideways), and the grid squares stay square.
-
-   Below md none of it applies — the plane just centres the name and the grid
-   is hidden (there is no hover on touch).
+   Home page: the name, centred on a plane that drifts a little against the
+   cursor (IsoStage sets --pan-x / --pan-y). All 2D. Below md there is no
+   drift; the plane just centres the name.
 --------------------------------------------------------------------------- */
 /* Phones: just the name, centred on the screen. */
 .iso-plane {
@@ -219,7 +216,7 @@ html[data-theme="dark"] {
   }
 
   /* The plane is a big box over the whole stage; it must not swallow clicks
-     meant for the keyboard. Its link (the name) opts back in below. */
+     meant for the pond. Its link (the name) opts back in below. */
   .iso-plane {
     pointer-events: none;
     display: block;
@@ -231,8 +228,7 @@ html[data-theme="dark"] {
     width: var(--plane-w);
     height: var(--plane-h);
     /* Rightmost first: rotate, squash vertically, scale, then the cursor drift
-       in screen space — the same 2x travel as the pegboard (see .iso-dots), so
-       the name and the dots move as one. --iso-rz and --iso-squash are the tilt
+       in screen space. --iso-rz and --iso-squash are the tilt
        knobs, neutral at 0deg / 1. */
     transform: translate(-50%, -50%)
       translate(calc(var(--pan-x, 0px) * 2), calc(var(--pan-y, 0px) * 2))
@@ -244,94 +240,6 @@ html[data-theme="dark"] {
     position: absolute;
   }
 
-  /* The pegboard: one oval peg per 44px, faded out toward the corners so the
-     middle stays clean. It follows the cursor drift like the name does, at
-     double the distance: a uniform lattice moving the same few px as the name
-     is indistinguishable from standing still, so it needs the extra travel to
-     read. Overscans the stage by more than that travel so its edge never
-     shows. The pegs' centres sit at 44n - 42 on both axes (the keyboard's hooks
-     are placed against that). */
-  .iso-dots {
-    position: absolute;
-    inset: -64px;
-    pointer-events: none;
-    transform: translate(
-      calc(var(--pan-x, 0px) * 2),
-      calc(var(--pan-y, 0px) * 2)
-    );
-    /* Oval pegs: a 2.2 x 3.8px ellipse with a soft edge. */
-    background-image: radial-gradient(
-      ellipse 2.2px 3.8px at center,
-      color-mix(in srgb, var(--color-text) 18%, transparent) 75%,
-      transparent 100%
-    );
-    background-size: 44px 44px;
-    -webkit-mask-image: radial-gradient(
-      ellipse at center,
-      #000 35%,
-      transparent 85%
-    );
-    mask-image: radial-gradient(ellipse at center, #000 35%, transparent 85%);
-  }
-
-  /* Pegs near the cursor light up: the same peg tile, bigger and in the text colour
-     (black; white in dark mode — red read as ominous, amber and mint felt off),
-     shown only through a soft circle at the cursor (--mx / --my, set by
-     PegGlow). It lives inside .iso-dots, so it drifts and fades out toward the
-     corners with the board. */
-  .iso-glow {
-    position: absolute;
-    inset: 0;
-    opacity: var(--glow, 0);
-    transition: opacity 250ms var(--ease-tile);
-    background-image: radial-gradient(
-      ellipse 2.8px 4.6px at center,
-      var(--color-text) 75%,
-      transparent 100%
-    );
-    background-size: 44px 44px;
-    -webkit-mask-image: radial-gradient(
-      circle 120px at var(--mx, -999px) var(--my, -999px),
-      #000 0%,
-      transparent 100%
-    );
-    mask-image: radial-gradient(
-      circle 120px at var(--mx, -999px) var(--my, -999px),
-      #000 0%,
-      transparent 100%
-    );
-  }
-
-  /* Drifts with the pegboard, so the hooks stay on their pegs. */
-  .peg-keyboard {
-    transform: translate(
-      calc(var(--pan-x, 0px) * 2),
-      calc(var(--pan-y, 0px) * 2)
-    );
-  }
-
-  /* Hover: the keyboard swings from its hooks (the animation, on the link, so
-     it pivots at the top edge) while the image itself lifts and its shadow
-     deepens (the transition, on the image). */
-  .peg-keyboard-link {
-    transform-origin: 50% 0;
-  }
-  .peg-keyboard-link:hover,
-  .peg-keyboard-link:focus-visible {
-    animation: keyboard-swing 1000ms cubic-bezier(0.3, 0, 0.3, 1);
-  }
-  .peg-keyboard-img {
-    filter: drop-shadow(0 14px 16px rgba(0, 0, 0, 0.22));
-    transition:
-      transform 320ms cubic-bezier(0.34, 1.56, 0.64, 1),
-      filter 320ms var(--ease-tile);
-  }
-  .peg-keyboard-link:hover .peg-keyboard-img,
-  .peg-keyboard-link:focus-visible .peg-keyboard-img {
-    transform: translateY(-6px) scale(1.04);
-    filter: drop-shadow(0 22px 22px rgba(0, 0, 0, 0.26));
-  }
-
   /* The name sits on the plane. Transparent to the pointer except its link. */
   .iso-name {
     left: 50%;
@@ -341,15 +249,6 @@ html[data-theme="dark"] {
     transform: translate(-50%, calc(-50% + 18.1px));
     pointer-events: none;
   }
-}
-
-@keyframes keyboard-swing {
-  0% { transform: rotate(0deg); }
-  18% { transform: rotate(-1.2deg); }
-  40% { transform: rotate(0.9deg); }
-  60% { transform: rotate(-0.5deg); }
-  80% { transform: rotate(0.2deg); }
-  100% { transform: rotate(0deg); }
 }
 
 /* Liquid-glass pill: translucent fill with a bright top-left sheen, a blur +
@@ -394,7 +293,7 @@ html[data-theme="dark"] .glass-pill {
   line-height: inherit;
   /* Cancels the trailing letter-spacing so the word stays optically centred. */
   margin-right: -0.06em;
-  transition: transform 320ms cubic-bezier(0.34, 1.56, 0.64, 1);
+  transition: transform 280ms var(--ease-tile);
 }
 .iso-name a:hover .name-line,
 .iso-name a:focus-visible .name-line {
@@ -402,288 +301,301 @@ html[data-theme="dark"] .glass-pill {
 }
 
 /* ---------------------------------------------------------------------------
-   /about Highlights: photos as printed snapshots.
+   /about: a scrapbook. layout.js decides which entries share a row, where the
+   text goes and how each print lies; this draws it.
 
    The paper and tape are fixed physical tones, not theme tokens (a print is
    white in any room); dark mode only warms the paper so it does not glare.
-   --tilt comes from the component (deterministic per photo); phones get half
-   of it. --base holds the resting transform so hover and reduced motion can
-   refer back to it.
+   Phones get half the tilt.
 --------------------------------------------------------------------------- */
-.polaroid {
-  --base: rotate(calc(var(--tilt, 0deg) * 0.5));
+.print {
+  --pad: 7px;
+  --lap: 9px;
+  --base: translateY(calc(var(--shift, 0px) * 0.4)) rotate(calc(var(--tilt, 0deg) * 0.6));
   position: relative;
+  box-sizing: content-box;
   margin: 0;
-  padding: 10px 10px 28px;
+  padding: var(--pad);
   border-radius: 2px;
   background: #ffffff;
   box-shadow:
-    0 1px 2px rgba(0, 0, 0, 0.08),
-    0 8px 20px rgba(0, 0, 0, 0.1);
+    0 1px 2px rgba(0, 0, 0, 0.1),
+    0 8px 20px rgba(0, 0, 0, 0.12);
   transform: var(--base);
-  transition:
-    transform 260ms var(--ease-tile),
-    box-shadow 260ms var(--ease-tile);
+  transition: transform 280ms var(--ease-tile);
 }
 
-@media (min-width: 768px) {
-  .polaroid {
-    --base: rotate(var(--tilt, 0deg));
-  }
+.print > :is(img, video) {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: var(--ar);
+  object-fit: cover; /* only a clip with a `crop` is actually cut */
+  background: var(--color-fill);
 }
 
-.polaroid:hover {
-  transform: translateY(-4px) rotate(0deg);
-  box-shadow:
-    0 2px 4px rgba(0, 0, 0, 0.08),
-    0 18px 34px rgba(0, 0, 0, 0.16);
+.print:is(:hover, :focus-within) {
+  z-index: 4;
+}
+.print:hover {
+  transform: translateY(-4px);
 }
 
-html[data-theme="dark"] .polaroid {
+html[data-theme="dark"] .print {
   background: #f2ede3;
   box-shadow:
     0 1px 2px rgba(0, 0, 0, 0.4),
     0 10px 24px rgba(0, 0, 0, 0.45);
 }
 
-html[data-theme="dark"] .polaroid:hover {
-  box-shadow:
-    0 2px 4px rgba(0, 0, 0, 0.4),
-    0 20px 38px rgba(0, 0, 0, 0.55);
-}
-
-/* A strip of translucent tape across the top edge. */
-.polaroid-tape {
+/* --tape-x and --tape-r come from layout.js, so no two are taped the same way. */
+.print-tape {
   position: absolute;
-  top: -9px;
-  left: 50%;
+  top: -10px;
+  left: var(--tape-x, 50%);
   z-index: 1;
   width: 64px;
   height: 20px;
-  transform: translateX(-50%) rotate(-2deg);
-  background: rgba(236, 228, 204, 0.72);
+  transform: translateX(-50%) rotate(var(--tape-r, -2deg));
+  background: rgba(236, 228, 204, 0.8);
   box-shadow: 0 1px 2px rgba(0, 0, 0, 0.08);
 }
 
-/* Caption written in the thick bottom border (type-meta size). Dark ink, always — it sits on
-   the paper, not the page. */
-.polaroid-caption {
+/* The whole poster is the button; the disc only marks it. */
+.print-play {
   position: absolute;
-  right: 10px;
-  bottom: 4px;
+  inset: var(--pad);
+  cursor: pointer;
+}
+.print-play svg {
+  position: absolute;
+  bottom: 10px;
   left: 10px;
-  overflow: hidden;
-  font-family: var(--font-sans);
-  font-size: 14px;
-  line-height: 1.5;
-  white-space: nowrap;
-  text-overflow: ellipsis;
-  color: #2b2b2b;
+  width: 36px;
+  height: 36px;
+  padding: 10px 9px 10px 11px;
+  border-radius: 9999px;
+  background: #c1121f; /* the light theme's red in both, for the white on it */
+  fill: #ffffff;
+}
+
+/* Opening: the name and bio, with the portrait beside them. */
+.about-open {
+  display: grid;
+  gap: 32px;
+}
+.about-open h1 {
+  margin-left: -0.02em;
+  font-size: clamp(3.25rem, 9.2vw, 7.25rem);
+  letter-spacing: 0.01em;
+}
+.about-open .print {
+  box-sizing: border-box;
+}
+.about-open .print-tape {
+  width: 84px;
+}
+@media (min-width: 540px) {
+  .about-open {
+    grid-template-columns: minmax(0, 1fr) 32%;
+    gap: 6%;
+    align-items: center;
+  }
+}
+
+.scrap {
+  container-type: inline-size;
+  isolation: isolate; /* so a later entry's prints lie over an earlier one's */
+  margin-top: 56px;
+}
+.scrap-text {
+  overflow-wrap: anywhere; /* a long word must not run under the prints */
+}
+.scrap-text > * + * {
+  margin-top: 18px;
+}
+.scrap-year {
+  flex-shrink: 0; /* the title gives way, never the year */
+  margin-left: -0.04em;
+  font-size: clamp(4rem, 9.6vw, 7rem);
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  line-height: 0.8;
+  letter-spacing: -0.055em;
+}
+.scrap-word {
+  margin-left: -0.02em;
+  font-size: min(clamp(2.75rem, 5.6vw, 4rem), 19cqi);
+  font-weight: 800;
+  line-height: 1;
+  letter-spacing: -0.055em;
+}
+.scrap-word + div {
+  margin-top: 6px;
+}
+.scrap-word + div:has(> h3) {
+  margin-top: 14px;
+}
+.scrap-caption {
+  max-width: 48ch;
+  font-size: 18px;
+  line-height: 1.45;
+  text-wrap: pretty;
+}
+.type-title + .scrap-caption {
+  margin-top: 6px;
+}
+
+/* Prints in a row take width by shape, so they come out equally high. */
+.scrap-prints {
+  display: flex;
+  margin-top: 20px;
+}
+.scrap-prints .print {
+  flex: calc(var(--ar) * 10) 1 0; /* times 10: shares adding up to less than 1 leave a gap */
+  min-width: 0;
+}
+.scrap-prints .print + .print {
+  margin-left: calc(var(--lap) * -1);
+}
+.scrap-prints .print:nth-child(even) {
+  z-index: 2;
+}
+/* Clips lie on top, or a neighbour would cover the start of their controls. */
+.scrap-prints .print-video {
+  z-index: 3;
+}
+
+@media (max-width: 639px) {
+  .scrap-prints {
+    flex-wrap: wrap;
+    max-width: calc(var(--sum) * 460px); /* one tall photo would fill the screen */
+  }
+  .scrap-prints .print {
+    flex-basis: calc(var(--phone) * 0.88); /* room for the borders; growing by shape does the rest */
+  }
+  .scrap-prints .print-start {
+    margin-left: 0;
+  }
+  .scrap-prints .print-low {
+    margin-top: -5px;
+  }
+}
+
+@media (min-width: 640px) {
+  .print {
+    --base: translateY(var(--shift, 0px)) rotate(var(--tilt, 0deg));
+  }
+  .scrap {
+    margin-top: 64px;
+  }
+  .scrap-prints {
+    margin-top: 30px;
+  }
+  /* The year stands beside the title when there is room. */
+  @container (min-width: 500px) {
+    .scrap-text:has(> .scrap-year) {
+      display: flex;
+      align-items: flex-end;
+      gap: 24px;
+    }
+    .scrap-year + div {
+      margin: 0 0 -5px;
+    }
+  }
+
+  /* Small sets: the text beside the prints. */
+  .scrap-beside {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) var(--part);
+    gap: 5%;
+    align-items: center;
+  }
+  .scrap-beside > .scrap-text {
+    display: block;
+  }
+  .scrap-beside > .scrap-text > .scrap-year + div {
+    margin: 24px 0 0;
+  }
+  .scrap-beside > .scrap-prints {
+    margin-top: 0;
+  }
+  .scrap-lap {
+    margin-top: -12px;
+  }
+  .scrap-lap > .scrap-text {
+    padding-top: 40px; /* clear of the prints above */
+  }
+}
+
+@media (max-width: 1023px) {
+  /* A started clip takes a row of its own: under 120px wide it has no pause button. */
+  .scrap-prints:has(.playing) {
+    flex-wrap: wrap;
+  }
+  .scrap-prints .print:has(> .playing) {
+    --wide: min(260px, 100% - 2 * var(--pad));
+    flex: 0 0 var(--wide);
+    margin: 6px calc(100% - var(--wide) - 2 * var(--pad)) 0 0;
+  }
+}
+@media (min-width: 640px) and (max-width: 1023px) {
+  .scrap-beside .scrap-word {
+    font-size: min(clamp(2.75rem, 5.6vw, 4rem), 6.5cqi);
+  }
+}
+
+/* Two entries in one row. Width goes by shape again, after each entry's paper
+   borders and overlaps, so both sets of prints come out equally high. */
+@media (min-width: 1024px) {
+  .scrap-shared {
+    display: flex;
+    gap: 44px;
+    align-items: flex-end;
+  }
+  .scrap-shared > .scrap {
+    display: block;
+    flex: var(--sum) 1 calc(var(--count) * (2 * 10px - 22px) + 22px);
+    min-width: 0;
+    margin-top: 64px;
+  }
+  .scrap-shared > .scrap > .scrap-text {
+    padding-top: 0;
+  }
+  .scrap-shared > .scrap > .scrap-prints {
+    margin-top: 30px;
+  }
+  @container (min-width: 500px) {
+    .scrap-shared > .scrap > .scrap-text:has(> .scrap-year) {
+      display: flex;
+    }
+    .scrap-shared > .scrap > .scrap-text > .scrap-year + div {
+      margin: 0 0 -5px;
+    }
+  }
+}
+
+@media (min-width: 768px) {
+  .print {
+    --pad: 10px;
+    --lap: 22px;
+  }
+  .scrap-caption {
+    font-size: 20px;
+  }
 }
 
 /* --------------------------------------------------------------------------- */
 
-/* ---------------------------------------------------------------------------
-   /about "Outside of work" bento tiles.
---------------------------------------------------------------------------- */
-.interest-tile {
-  background: color-mix(in srgb, var(--color-text) 3%, var(--color-bg));
-  transition:
-    transform 220ms var(--ease-tile),
-    border-color 220ms var(--ease-tile),
-    box-shadow 220ms var(--ease-tile);
-}
-.interest-tile:hover,
-.interest-tile:focus-visible {
-  transform: translateY(-4px);
-  border-color: var(--color-red);
-  box-shadow: 0 14px 30px rgba(0, 0, 0, 0.1);
-}
-html[data-theme="dark"] .interest-tile:hover,
-html[data-theme="dark"] .interest-tile:focus-visible {
-  box-shadow: 0 14px 30px rgba(0, 0, 0, 0.5);
-}
-.interest-tile:focus-visible {
-  border-radius: 1rem;
-}
-
-/* /youtube: each video as a card, same surface as the about tiles. The
-   thumbnail's own border and corners give way to the card's. */
-.video-card {
-  overflow: hidden;
-  border: 1px solid var(--color-border);
-  border-radius: 1rem;
-  background: color-mix(in srgb, var(--color-text) 3%, var(--color-bg));
-  transition:
-    transform 220ms var(--ease-tile),
-    border-color 220ms var(--ease-tile),
-    box-shadow 220ms var(--ease-tile);
-}
-.video-card:hover,
-.video-card:focus-within {
-  transform: translateY(-4px);
-  border-color: var(--color-red);
-  box-shadow: 0 14px 30px rgba(0, 0, 0, 0.1);
-}
-html[data-theme="dark"] .video-card:hover,
-html[data-theme="dark"] .video-card:focus-within {
-  box-shadow: 0 14px 30px rgba(0, 0, 0, 0.5);
-}
-.video-card .aspect-video {
-  border: 0;
-  border-radius: 0;
-}
 @media (prefers-reduced-motion: reduce) {
-  .video-card:hover,
-  .video-card:focus-within {
-    transform: none;
-  }
-}
-
-/* Gaming: chips lift and turn accent one after another on hover. */
-.chip-lift {
-  transition:
-    transform 200ms var(--ease-tile),
-    border-color 200ms var(--ease-tile),
-    color 200ms var(--ease-tile);
-}
-.interest-tile:hover .chip-lift {
-  transform: translateY(-2px);
-  border-color: var(--color-red);
-  color: var(--color-red);
-}
-
-/* Audiophile: equalizer, paused unless on screen or hovered. */
-.eq {
-  display: inline-flex;
-  align-items: flex-end;
-  gap: 2px;
-  height: 11px;
-}
-.eq span {
-  width: 2px;
-  height: 100%;
-  background: var(--color-red);
-  transform-origin: bottom;
-  transform: scaleY(0.4);
-  animation: eq-bounce 900ms ease-in-out infinite;
-  animation-delay: calc(var(--i) * -170ms);
-  animation-play-state: paused;
-}
-.eq[data-on="true"] span,
-.interest-tile:hover .eq span {
-  animation-play-state: running;
-}
-@keyframes eq-bounce {
-  0%,
-  100% {
-    transform: scaleY(0.3);
-  }
-  50% {
-    transform: scaleY(1);
-  }
-}
-
-/* Tech: blinking caret after the "now" line. */
-.caret::after {
-  content: "";
-  display: inline-block;
-  width: 6px;
-  height: 1em;
-  margin-left: 3px;
-  vertical-align: -2px;
-  background: currentColor;
-  animation: caret-blink 1s steps(1) infinite;
-}
-@keyframes caret-blink {
-  50% {
-    opacity: 0;
-  }
-}
-
-/* Cardistry: a fanned deck of card backs in the corner. */
-.deck {
-  position: absolute;
-  top: 26px;
-  right: 34px;
-  width: 38px;
-  height: 54px;
-}
-.deck span {
-  position: absolute;
-  inset: 0;
-  border: 1.5px solid var(--color-red);
-  border-radius: 5px;
-  background:
-    repeating-linear-gradient(
-      45deg,
-      color-mix(in srgb, var(--color-red) 16%, transparent) 0 2px,
-      transparent 2px 6px
-    ),
-    var(--color-surface);
-  transform-origin: 50% 120%;
-  transform: rotate(calc((var(--i) - 2) * 6deg));
-  transition: transform 300ms var(--ease-tile);
-}
-.interest-tile:hover .deck span,
-.interest-tile:focus-visible .deck span {
-  transform: rotate(calc((var(--i) - 2) * 15deg));
-}
-
-/* Photography: three small prints in the corner. */
-.mini-prints {
-  position: absolute;
-  top: 24px;
-  right: 40px;
-  width: 46px;
-  height: 56px;
-}
-.mini-prints span {
-  position: absolute;
-  inset: 0;
-  padding: 4px 4px 12px;
-  border-radius: 2px;
-  background: #ffffff;
-  box-shadow: 0 3px 8px rgba(0, 0, 0, 0.15);
-  transform: translateX(calc((var(--i) - 1) * 4px))
-    rotate(calc((var(--i) - 1) * 7deg));
-  transition: transform 300ms var(--ease-tile);
-}
-.mini-prints span::after {
-  content: "";
-  display: block;
-  height: 100%;
-  background: color-mix(in srgb, var(--color-red) 22%, #cfcfcf);
-}
-html[data-theme="dark"] .mini-prints span {
-  background: #f2ede3;
-}
-.interest-tile:hover .mini-prints span,
-.interest-tile:focus-visible .mini-prints span {
-  transform: translateX(calc((var(--i) - 1) * 18px))
-    rotate(calc((var(--i) - 1) * 14deg));
-}
-
-/* --------------------------------------------------------------------------- */
-
-@media (prefers-reduced-motion: reduce) {
-  /* Highlights and interests: entries visible, no hover lift. These beat
-     Framer Motion's inline styles, so the end state never depends on JS. */
-  .highlight-reveal,
-  .interest-reveal {
+  /* Highlights: entries visible, no hover lift. These beat the inline styles
+     reveal.js sets, so the end state never depends on JS. */
+  .highlight-reveal {
     opacity: 1 !important;
     transform: none !important;
   }
-  .polaroid:hover {
+  .print:hover {
     transform: var(--base);
-  }
-  .interest-tile:hover,
-  .interest-tile:focus-visible {
-    transform: none;
-  }
-  .eq span,
-  .caret::after {
-    animation: none !important;
   }
 
   *,

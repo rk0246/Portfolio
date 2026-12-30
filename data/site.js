@@ -19,7 +19,7 @@ export const site = {
      exactly this sequence. (/resume looks LinkedIn up by label, so it is
      unaffected by reordering.)
 
-     `icon` is a key into components/BrandIcon.jsx. `href` is where the link
+     `icon` is a key into src/lib/components/BrandIcon.svelte. `href` is where the link
      goes, `handle` is the text shown on the right of
      each row — they are separate on purpose, so the row can read "@ryankimyt"
      while pointing at a full URL.

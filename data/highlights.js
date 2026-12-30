@@ -1,33 +1,44 @@
 /**
- * /about "Highlights" timeline — every entry lives here, newest first.
+ * /about scrapbook — every entry lives here, newest first.
  *
  * To add one, copy an object below and put it where it belongs in the order
- * (the page renders this array top to bottom; it does not sort).
+ * (the page renders this array top to bottom; it does not sort). That is all: the
+ * page works the layout out from how many photos and videos an entry has and
+ * their shapes. A wide set (four tall photos, or two landscape ones) fills the
+ * page under its text; a narrower one (one photo, or a tall and a landscape one)
+ * sits beside it. On large screens two short entries next to each other share a
+ * row. The rules are in src/lib/components/about/layout.js.
  *
- * Photos: drop the file in public/about/ with a lowercase filename (e.g.
- * public/about/hackathon-2025.jpg), then reference it as
+ * `when` is a year, or words such as "Childhood". It is printed once, large, by
+ * the first of the entries that have it, so keep those together. If the title says
+ * the same as `when`, only one is shown.
+ *
+ * Photos: drop the file in static/about/ with a lowercase filename (e.g.
+ * static/about/hackathon-2025.jpg), then reference it as
  * "/about/hackathon-2025.jpg". `width` and `height` must be the file's real
  * pixel size — they set the aspect ratio. `alt` is what screen readers
- * announce, so describe the photo. Up to 4 photos per entry; one sits beside
- * the text on wide screens, two to four line up underneath it. Then run
+ * announce, so describe the photo. Up to 4 photos per entry; they
+ * keep this order, left to right. Then run
  * `npm run about-images`: the page loads the small WebP copies it makes, and
  * a photo without them shows as a broken image.
  *
- * Videos: same folder, same naming, e.g. public/about/trip.mp4 plus a poster
- * frame public/about/trip-poster.jpg (shown until it's played). Prefer .mp4
+ * Videos: same folder, same naming, e.g. static/about/trip.mp4 plus a poster
+ * frame static/about/trip-poster.jpg (shown until it's played). Prefer .mp4
  * (H.264 + AAC); `alt` describes the clip. `width`/`height` are the video's
  * real size. Videos and photos share the 4-per-entry limit and the same
- * print styling; they render after the photos.
+ * print styling; they render after the photos. If a clip has black bars baked in,
+ * give `crop` the size of the picture between them; the middle of the clip is shown.
+ *
+ * `body` is one line, printed under the title.
  *
  * Titles: a trailing period is fine either way — the page strips it.
  *
- * @typedef {{ src: string, alt: string, width: number, height: number, caption?: string }} HighlightImage
- * @typedef {{ src: string, poster: string, alt: string, width: number, height: number, caption?: string }} HighlightVideo
+ * @typedef {{ src: string, alt: string, width: number, height: number }} HighlightImage
+ * @typedef {{ src: string, poster: string, alt: string, width: number, height: number, crop?: { width: number, height: number } }} HighlightVideo
  * @typedef {{
  *   when: string,
  *   title: string,
  *   body: string,
- *   tags?: string[],
  *   images?: HighlightImage[],
  *   videos?: HighlightVideo[],
  *   link?: { label: string, href: string },
@@ -199,6 +210,7 @@ export const highlights = [
         alt: "A short clip of Ryan as a kid",
         width: 640,
         height: 480,
+        crop: { width: 360, height: 480 },
       },
     ],
   },

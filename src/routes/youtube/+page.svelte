@@ -8,6 +8,12 @@
 
   let { data } = $props();
   const { featured, videos, stats } = $derived(data);
+
+  /* Red while the entry is hovered (hover-capable devices only) or its play
+     button has keyboard focus. Pressing play removes that button, so nothing
+     stays red once the pointer leaves. */
+  const titleHover = `transition-colors group-hover:text-red
+    group-has-[button:focus-visible]:text-red`;
 </script>
 
 <!-- Views and likes, when the API returned them. Renders nothing otherwise. -->
@@ -37,53 +43,50 @@
   <link rel="preconnect" href="https://img.youtube.com" />
 </svelte:head>
 
-<PageShell
-  wide
-  title="YouTube"
-  lede="Shot-for-shot recreations of scenes from shows and movies on a $3.01 budget. Plus the occasional original short film whenever I feel inspired!"
->
-  <dl class="mb-12 flex gap-10">
-    {#each [[youtube.subscribers, "subscribers"], [youtube.views, "views"]] as [value, label] (label)}
-      <div class="flex flex-col-reverse">
-        <dt class="mt-1 type-meta">{label}</dt>
-        <dd class="type-title tnum">{value}</dd>
-      </div>
-    {/each}
-  </dl>
+<PageShell wide>
+  <header class="grid gap-4 lg:grid-cols-[auto_minmax(0,42rem)] lg:justify-between lg:gap-16">
+    <h1 class="type-display text-[clamp(2.25rem,7vw,4rem)]">YouTube</h1>
+    <p class="type-lead text-muted">
+      Shot-for-shot recreations of scenes from shows and movies on a $3.01 budget. Plus the
+      occasional original short film whenever I feel inspired! The channel has
+      {youtube.subscribers} subscribers and {youtube.views} views.
+    </p>
+  </header>
 
-  <section>
-    <h2 class="type-eyebrow">Featured</h2>
-    <article class="video-card group mt-5">
-      <VideoEmbed id={featured.id} title={featured.title} priority />
-      <div class="p-5 sm:p-6">
-        {#if featured.caption}<h3 class="type-title">{featured.caption}</h3>{/if}
-        {@render statLine(stats.get(featured.id))}
-      </div>
+  <section class="mt-10 sm:mt-14 lg:mt-20">
+    <h2 class="sr-only">Featured</h2>
+    <article class="group">
+      <div class="-mx-5 sm:mx-0"><VideoEmbed id={featured.id} title={featured.title} featured /></div>
+      {#if featured.caption}
+        <h3 class="mt-4 type-title {titleHover}">{featured.caption}</h3>
+      {/if}
+      {@render statLine(stats.get(featured.id))}
     </article>
   </section>
 
   {#if videos.length > 0}
-    <section class="mt-14 border-t border-border pt-10">
-      <h2 class="type-eyebrow">More</h2>
-      <ul class="mt-6 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+    <section class="mt-10 sm:mt-14">
+      <h2 class="sr-only">More videos</h2>
+      <ul class="grid gap-5 sm:grid-cols-2 sm:gap-x-6 sm:gap-y-10 lg:grid-cols-3">
         <!-- Index in the key as well as the id: the same video can legitimately
              appear twice. -->
         {#each videos as video, i (`${video.id}-${i}`)}
-          <li class="video-card group flex flex-col">
-            <VideoEmbed id={video.id} title={video.title} />
-            <div class="flex flex-1 flex-col p-4">
-              <!-- Underline only (no transition), so there's nothing to reduce
-                   for prefers-reduced-motion. -->
+          <!-- Phones: thumbnail and title side by side, until it plays; then the
+               player takes the full width. -->
+          <li
+            class="group flex items-center gap-4 max-sm:has-[iframe]:flex-col
+              max-sm:has-[iframe]:items-stretch sm:block"
+          >
+            <div class="w-36 shrink-0 max-sm:has-[iframe]:w-full sm:w-full">
+              <VideoEmbed id={video.id} title={video.title} />
+            </div>
+            <div class="min-w-0 sm:mt-3">
               {#if video.caption}
-                <h3
-                  class="text-[15px] font-medium leading-[1.4] tracking-[-0.01em]
-                    text-pretty text-text underline-offset-[3px] md:text-base
-                    group-focus-within:underline group-hover:underline"
-                >
+                <h3 class="text-base leading-[1.4] font-medium text-balance {titleHover}">
                   {video.caption}
                 </h3>
               {/if}
-              {@render statLine(stats.get(video.id), "mt-auto pt-3")}
+              {@render statLine(stats.get(video.id), "mt-1.5")}
             </div>
           </li>
         {/each}
@@ -91,19 +94,18 @@
     </section>
   {/if}
 
-  <div class="mt-14 border-t border-border pt-10">
-    <a
-      href={youtube.channelUrl}
-      target="_blank"
-      rel="noreferrer noopener"
-      class="inline-flex items-center gap-2 rounded-xl bg-red px-5 py-3 type-ui text-white transition-[transform,box-shadow] duration-200
-        ease-[var(--ease-tile)] hover:-translate-y-0.5
-        hover:shadow-[0_12px_24px_rgba(193,18,31,0.28)]"
-    >
-      <Icon name="youtube" size={16} />
-      Subscribe on YouTube
-      <Icon name="arrowUpRight" size={13} />
-      <span class="sr-only">(opens in a new tab)</span>
-    </a>
-  </div>
+  <!-- The light theme's red in both themes: white on the dark theme's lighter
+       red is 4.32:1. -->
+  <a
+    href={youtube.channelUrl}
+    target="_blank"
+    rel="noreferrer noopener"
+    class="mt-12 inline-flex min-h-11 items-center gap-2 rounded-xl bg-[#c1121f] px-5 type-ui
+      text-white transition-colors hover:bg-text hover:text-bg sm:mt-16"
+  >
+    <Icon name="youtube" size={16} />
+    Subscribe on YouTube
+    <Icon name="arrowUpRight" size={13} />
+    <span class="sr-only">(opens in a new tab)</span>
+  </a>
 </PageShell>

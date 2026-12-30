@@ -42,8 +42,5 @@ yarn-error.log*
 *.tsbuildinfo
 
 
-# photo originals — web-sized copies in static/images/photos are what ships
-/photos-src
-
 # local Claude Code permissions — machine-specific, not for a public repo
 /.claude
