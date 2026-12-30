@@ -1,91 +1,62 @@
 <script>
-  /** One entry. `photoStart` is how many photos came before it on the page, so
-      every photo gets its own tilt. */
-  import PolaroidImage from "./PolaroidImage.svelte";
+  /** One entry as layout.js placed it: its text, then its prints. */
   import PolaroidVideo from "./PolaroidVideo.svelte";
-  import { reveal } from "./reveal.js";
+  import Print from "./Print.svelte";
 
-  let { item, index, photoStart } = $props();
-
-  /** Titles render without a trailing period, whatever the data carries. */
-  const stem = (text) => text.replace(/\.+\s*$/, "");
-
-  /** Deterministic tilt in [-3, 3] degrees from a running photo number — never
-      Math.random(), which would differ between server and client render. */
-  const tiltFor = (n) => Math.round((((n * 37 + 11) % 61) / 10 - 3) * 10) / 10;
-
-  // Photos first, then clips; both are "prints" for layout and tilt. The entry's
-  // one-liner is written on the first print.
-  const media = $derived(
-    [
-      ...(item.images ?? []).map((m) => ({ ...m, kind: "image" })),
-      ...(item.videos ?? []).map((m) => ({ ...m, kind: "video" })),
-    ].map((m, i) => (i === 0 ? { ...m, caption: item.body } : m)),
-  );
-
-  /** One print per entry is taped, and which one, where and at what angle all
-      follow from the entry's index. */
-  const tapeFor = (i) =>
-    i === index % media.length
-      ? { x: 28 + ((index * 17) % 45), r: ((index * 5 + 3) % 13) - 6 }
-      : undefined;
-
-  /** "High school" as both the date and the title only needs saying once. */
-  const showWhen = $derived(item.when !== stem(item.title));
+  let { entry } = $props();
+  const item = $derived(entry.item);
+  const webp = (src, width) => src.replace(/\.\w+$/, `-${width}.webp`);
 </script>
 
-{#snippet print(m, i)}
-  {#if m.kind === "video"}
-    <PolaroidVideo video={m} tilt={tiltFor(photoStart + i)} tape={tapeFor(i)} />
-  {:else}
-    <PolaroidImage image={m} tilt={tiltFor(photoStart + i)} tape={tapeFor(i)} />
-  {/if}
-{/snippet}
-
-{#snippet text()}
-  <div class="min-w-0">
-    <h3 class="type-heading">{stem(item.title)}</h3>
-    {#if media.length === 0}
-      <p class="mt-2 max-w-[70ch] type-body">{item.body}</p>
-    {/if}
-
-    {#if item.link}
-      <a href={item.link.href} class="mt-3 inline-block type-ui transition-colors hover:text-red">
-        {item.link.label} <span aria-hidden="true">→</span>
-      </a>
-    {/if}
-  </div>
-{/snippet}
-
-<li
-  use:reveal={index}
-  class="highlight-reveal md:grid md:grid-cols-[140px_minmax(0,1fr)] md:gap-x-10"
+<article
+  class={["scrap", `scrap-${entry.place}`, entry.lap && "scrap-lap"]}
+  style:--sum={entry.sum}
+  style:--count={entry.prints.length}
+  style:--part="{entry.part * 100}%"
 >
-  {#if showWhen}
-    <p class="type-data md:pt-[3px]">{item.when}</p>
-  {/if}
-
-  <div class="md:col-start-2 {showWhen ? 'mt-1 md:mt-0' : ''}">
-    {#if media.length === 1}
-      <!-- One photo: beside the text on wide screens, under it below that. -->
-      <div class="grid gap-8 lg:grid-cols-[minmax(0,1fr)_15rem] lg:items-start">
-        {@render text()}
-        <div class="max-w-sm lg:max-w-none">{@render print(media[0], 0)}</div>
-      </div>
-    {:else}
-      {@render text()}
-      {#if media.length > 1}
-        <!-- Two to four: a row underneath; stacked full width on phones. -->
-        <div
-          class="mt-6 grid items-start gap-7 {media.length > 3
-            ? 'md:max-w-4xl md:grid-cols-4'
-            : 'md:max-w-3xl md:grid-cols-3'}"
-        >
-          {#each media as m, i}
-            {@render print(m, i)}
-          {/each}
-        </div>
-      {/if}
+  <div class="scrap-text">
+    {#if entry.when}
+      <h2 class={/^\d/.test(entry.when) ? "scrap-year" : "scrap-word"}>{entry.when}</h2>
     {/if}
+    <div>
+      {#if entry.title}<h3 class="type-title text-balance">{entry.title}</h3>{/if}
+      <p class="scrap-caption">{item.body}</p>
+      {#if item.link}
+        <a href={item.link.href} class="mt-3 inline-block type-ui transition-colors hover:text-red">
+          {item.link.label} <span aria-hidden="true">→</span>
+        </a>
+      {/if}
+    </div>
   </div>
-</li>
+
+  {#if entry.prints.length}
+    <div class="scrap-prints">
+      {#each entry.prints as p}
+        <Print
+          ar={p.ar}
+          tilt={p.tilt}
+          shift={p.shift}
+          tape={p.tape}
+          class={[p.kind === "video" && "print-video", p.low && "print-low", p.start && "print-start"]}
+          style="--phone: {p.phone * 100}%"
+        >
+          {#if p.kind === "video"}
+            <PolaroidVideo video={p} />
+          {:else}
+            <!-- `npm run about-images` makes the two WebP copies. -->
+            <img
+              src={webp(p.src, 960)}
+              srcset="{webp(p.src, 480)} 480w, {webp(p.src, 960)} 960w"
+              sizes={p.sizes}
+              alt={p.alt}
+              width={p.width}
+              height={p.height}
+              loading="lazy"
+              decoding="async"
+            />
+          {/if}
+        </Print>
+      {/each}
+    </div>
+  {/if}
+</article>

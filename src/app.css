@@ -301,79 +301,264 @@ html[data-theme="dark"] .glass-pill {
 }
 
 /* ---------------------------------------------------------------------------
-   /about Highlights: photos as printed snapshots.
+   /about: a scrapbook. layout.js decides which entries share a row, where the
+   text goes and how each print lies; this draws it.
 
    The paper and tape are fixed physical tones, not theme tokens (a print is
    white in any room); dark mode only warms the paper so it does not glare.
-   --tilt comes from the component (deterministic per photo); phones get half
-   of it. --base holds the resting transform so hover and reduced motion can
-   refer back to it.
+   Phones get half the tilt.
 --------------------------------------------------------------------------- */
-.polaroid {
-  --base: rotate(calc(var(--tilt, 0deg) * 0.5));
+.print {
+  --pad: 7px;
+  --lap: 9px;
+  --base: translateY(calc(var(--shift, 0px) * 0.4)) rotate(calc(var(--tilt, 0deg) * 0.6));
   position: relative;
+  box-sizing: content-box;
   margin: 0;
-  padding: 10px;
+  padding: var(--pad);
   border-radius: 2px;
   background: #ffffff;
   box-shadow:
-    0 1px 2px rgba(0, 0, 0, 0.08),
-    0 8px 20px rgba(0, 0, 0, 0.1);
+    0 1px 2px rgba(0, 0, 0, 0.1),
+    0 8px 20px rgba(0, 0, 0, 0.12);
   transform: var(--base);
-  transition:
-    transform 280ms var(--ease-tile),
-    box-shadow 280ms var(--ease-tile);
+  transition: transform 280ms var(--ease-tile);
 }
 
-@media (min-width: 768px) {
-  .polaroid {
-    --base: rotate(var(--tilt, 0deg));
-  }
+.print > :is(img, video) {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: var(--ar);
+  object-fit: cover; /* only a clip with a `crop` is actually cut */
+  background: var(--color-fill);
 }
 
-.polaroid:hover {
-  transform: translateY(-4px) rotate(0deg);
-  box-shadow:
-    0 2px 4px rgba(0, 0, 0, 0.08),
-    0 18px 34px rgba(0, 0, 0, 0.16);
+.print:is(:hover, :focus-within) {
+  z-index: 4;
+}
+.print:hover {
+  transform: translateY(-4px);
 }
 
-html[data-theme="dark"] .polaroid {
+html[data-theme="dark"] .print {
   background: #f2ede3;
   box-shadow:
     0 1px 2px rgba(0, 0, 0, 0.4),
     0 10px 24px rgba(0, 0, 0, 0.45);
 }
 
-html[data-theme="dark"] .polaroid:hover {
-  box-shadow:
-    0 2px 4px rgba(0, 0, 0, 0.4),
-    0 20px 38px rgba(0, 0, 0, 0.55);
-}
-
-/* A strip of translucent tape across the top edge. --tape-x and --tape-r come
-   from the component, so no two entries are taped the same way. */
-.polaroid-tape {
+/* --tape-x and --tape-r come from layout.js, so no two are taped the same way. */
+.print-tape {
   position: absolute;
-  top: -9px;
+  top: -10px;
   left: var(--tape-x, 50%);
   z-index: 1;
   width: 64px;
   height: 20px;
   transform: translateX(-50%) rotate(var(--tape-r, -2deg));
-  background: rgba(236, 228, 204, 0.72);
+  background: rgba(236, 228, 204, 0.8);
   box-shadow: 0 1px 2px rgba(0, 0, 0, 0.08);
 }
 
-/* Caption on the paper under the photo. Dark ink, always — it sits on the
-   paper, not the page. */
-.polaroid-caption {
-  padding: 10px 2px 4px;
-  font-family: var(--font-sans);
-  font-size: 14px;
-  line-height: 1.4;
+/* The whole poster is the button; the disc only marks it. */
+.print-play {
+  position: absolute;
+  inset: var(--pad);
+  cursor: pointer;
+}
+.print-play svg {
+  position: absolute;
+  bottom: 10px;
+  left: 10px;
+  width: 36px;
+  height: 36px;
+  padding: 10px 9px 10px 11px;
+  border-radius: 9999px;
+  background: #c1121f; /* the light theme's red in both, for the white on it */
+  fill: #ffffff;
+}
+
+/* Opening: the name and bio, with the portrait beside them. */
+.about-open {
+  display: grid;
+  gap: 32px;
+}
+.about-open h1 {
+  margin-left: -0.02em;
+  font-size: clamp(3.25rem, 9.2vw, 7.25rem);
+  letter-spacing: 0.01em;
+}
+.about-open .print {
+  box-sizing: border-box;
+}
+.about-open .print-tape {
+  width: 84px;
+}
+@media (min-width: 540px) {
+  .about-open {
+    grid-template-columns: minmax(0, 1fr) 32%;
+    gap: 6%;
+    align-items: center;
+  }
+}
+
+.scrap {
+  container-type: inline-size;
+  isolation: isolate; /* so a later entry's prints lie over an earlier one's */
+  margin-top: 56px;
+}
+.scrap-text > * + * {
+  margin-top: 18px;
+}
+.scrap-year {
+  margin-left: -0.04em;
+  font-size: clamp(4rem, 9.6vw, 7rem);
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  line-height: 0.8;
+  letter-spacing: -0.055em;
+}
+.scrap-word {
+  margin-left: -0.02em;
+  font-size: min(clamp(2.75rem, 5.6vw, 4rem), 19cqi);
+  font-weight: 800;
+  line-height: 1;
+  letter-spacing: -0.055em;
+}
+.scrap-word + div {
+  margin-top: 6px;
+}
+.scrap-caption {
+  max-width: 48ch;
+  font-size: 18px;
+  line-height: 1.45;
   text-wrap: pretty;
-  color: #2b2b2b;
+}
+.type-title + .scrap-caption {
+  margin-top: 6px;
+}
+
+/* Prints in a row take width by shape, so they come out equally high. */
+.scrap-prints {
+  display: flex;
+  margin-top: 20px;
+}
+.scrap-prints .print {
+  flex: calc(var(--ar) * 10) 1 0; /* times 10: shares adding up to less than 1 leave a gap */
+  min-width: 0;
+}
+.scrap-prints .print + .print {
+  margin-left: calc(var(--lap) * -1);
+}
+.scrap-prints .print:nth-child(even) {
+  z-index: 2;
+}
+/* Clips lie on top, or a neighbour would cover the start of their controls. */
+.scrap-prints .print-video {
+  z-index: 3;
+}
+
+@media (max-width: 639px) {
+  .scrap-prints {
+    flex-wrap: wrap;
+    max-width: calc(var(--sum) * 460px); /* one tall photo would fill the screen */
+  }
+  .scrap-prints .print {
+    flex-basis: calc(var(--phone) - 2 * var(--pad));
+  }
+  .scrap-prints .print-start {
+    margin-left: 0;
+  }
+  .scrap-prints .print-low {
+    margin-top: -5px;
+  }
+}
+
+@media (min-width: 640px) {
+  .print {
+    --base: translateY(var(--shift, 0px)) rotate(var(--tilt, 0deg));
+  }
+  .scrap {
+    margin-top: 64px;
+  }
+  .scrap-prints {
+    margin-top: 30px;
+  }
+  /* The year stands beside the title when there is room. */
+  @container (min-width: 500px) {
+    .scrap-text:has(> .scrap-year) {
+      display: flex;
+      align-items: flex-end;
+      gap: 24px;
+    }
+    .scrap-year + div {
+      margin: 0 0 -5px;
+    }
+  }
+
+  /* Small sets: the text beside the prints. */
+  .scrap-beside {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) var(--part);
+    gap: 5%;
+    align-items: center;
+  }
+  .scrap-beside > .scrap-text {
+    display: block;
+  }
+  .scrap-beside > .scrap-text > .scrap-year + div {
+    margin: 24px 0 0;
+  }
+  .scrap-beside > .scrap-prints {
+    margin-top: 0;
+  }
+  .scrap-lap {
+    margin-top: -12px;
+  }
+  .scrap-lap > .scrap-text {
+    padding-top: 40px; /* clear of the prints above */
+  }
+}
+
+/* Two entries in one row. Width goes by shape again, after each entry's paper
+   borders and overlaps, so both sets of prints come out equally high. */
+@media (min-width: 1024px) {
+  .scrap-shared {
+    display: flex;
+    gap: 44px;
+    align-items: flex-end;
+  }
+  .scrap-shared > .scrap {
+    display: block;
+    flex: var(--sum) 1 calc(var(--count) * (2 * 10px - 22px) + 22px);
+    min-width: 0;
+    margin-top: 64px;
+  }
+  .scrap-shared > .scrap > .scrap-text {
+    padding-top: 0;
+  }
+  .scrap-shared > .scrap > .scrap-prints {
+    margin-top: 30px;
+  }
+  @container (min-width: 500px) {
+    .scrap-shared > .scrap > .scrap-text:has(> .scrap-year) {
+      display: flex;
+    }
+    .scrap-shared > .scrap > .scrap-text > .scrap-year + div {
+      margin: 0 0 -5px;
+    }
+  }
+}
+
+@media (min-width: 768px) {
+  .print {
+    --pad: 10px;
+    --lap: 22px;
+  }
+  .scrap-caption {
+    font-size: 20px;
+  }
 }
 
 /* --------------------------------------------------------------------------- */
@@ -385,7 +570,7 @@ html[data-theme="dark"] .polaroid:hover {
     opacity: 1 !important;
     transform: none !important;
   }
-  .polaroid:hover {
+  .print:hover {
     transform: var(--base);
   }
 

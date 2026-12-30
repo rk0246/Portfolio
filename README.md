@@ -17,7 +17,7 @@ npm run dev                  # http://localhost:3000
 | Route | What it is | Rendering |
 |---|---|---|
 | `/` | The name, the koi pond, the dock | static |
-| `/about` | Bio and the highlights timeline | static |
+| `/about` | Bio and the highlights scrapbook | static |
 | `/resume` | Resume and the PDF download | static |
 | `/photography` | Photos from Unsplash, with a location filter and lightbox | server, cached 1 hour |
 | `/youtube` | Hand-picked videos that load the player on click | server, cached 1 hour |
@@ -36,7 +36,7 @@ Page text and links live in `data/`, imported as `$data/...`.
 |---|---|
 | `data/site.js` | Name, role, status line, location, email, social links, PDF path |
 | `data/about.js` | Bio and portrait |
-| `data/highlights.js` | The highlights timeline on `/about` |
+| `data/highlights.js` | The highlights scrapbook on `/about` |
 | `data/resume.js` | Education, experience, projects, skills |
 | `data/youtube.js` | Channel link and totals, video IDs, captions, full titles |
 | `data/nav.js` | The dock's pages, in order |

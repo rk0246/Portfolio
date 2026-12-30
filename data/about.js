@@ -24,7 +24,7 @@ export const about = {
   portraitAlt: "Ryan Kim",
   portraitWidth: 520,
   portraitHeight: 693,
-  /* Entries for the Highlights timeline live in data/highlights.js. */
+  /* Entries for the Highlights scrapbook live in data/highlights.js. */
   highlightsLabel: "HIGHLIGHTS",
   /* Its tiles live in data/interests.js. The page does not show either yet. */
   outsideOfWorkLabel: "OUTSIDE OF WORK",
