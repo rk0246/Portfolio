@@ -49,7 +49,7 @@ reports for free. For an actual city ("Last visit from Tampa"), read Vercel's
 ## The koi
 
 The koi on the home and 404 pages are brush images in `static/koi/`: a body, a tail and
-a fin for each of six fish, plus one tile of paper grain. `pond.js` in
+two fins for each of six fish, plus one tile of paper grain. `pond.js` in
 `src/lib/components/home/` decides where they swim. `inkKoi.js` next to it bends the
 images along each spine with WebGL and paints the food. Without WebGL 2, or if an image
 fails to load, the older flat koi appear instead; `/?koi=vector` shows those on purpose.
@@ -65,11 +65,14 @@ white. The body is 640 px from nose tip to tail wrist.
 |---|---|
 | `<fish>-body.webp` | 736 x 192 |
 | `<fish>-tail.webp` | 256 x 256 |
-| `<fish>-fin.webp` | 256 x 224 |
+| `<fish>-fin.webp` (lower side) | 256 x 224 |
+| `<fish>-fin-upper.webp` (upper side) | 256 x 224 |
 
 `<fish>` is kohaku, tancho, showa, sumi, kohaku2 or bekko. Paint the inside of the fish
 white and leave the outside transparent. Where the nose, wrist and fin root must sit is
-written at the top of `scripts/bake-koi.mjs`. Dark mode reuses the same files.
+written at the top of `scripts/bake-koi.mjs`. Draw both fins the same way up, opening
+right and down; the page flips the upper one. If you only draw one, delete the
+`-fin-upper` file: the page then mirrors the other fin. Dark mode reuses the same files.
 
 ## Photography
 

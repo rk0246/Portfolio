@@ -19,6 +19,7 @@ const PARTS = {
   body: { x: -45, y: -96, w: 736, h: 192 },
   tail: { x: 598, y: -128, w: 256, h: 256 },
   fin: { x: 124, y: 34, w: 256, h: 224 },
+  "fin-upper": { x: 124, y: 34, w: 256, h: 224 }, // flipped when drawn
 };
 const FIN_ROOT = { x: 150, y: 60 };
 
@@ -117,7 +118,7 @@ export function createInkKoi(onFail) {
   /* ----- images ----- */
 
   let paper = null;
-  const fish = {}; // name -> { body, tail, fin } textures, filled as they load
+  const fish = {}; // name -> its textures by part, `ready` once they are all in
   // One fish at a time, so on a slow connection the first is in the water early
   // rather than all of them late.
   let queue = Promise.resolve();
@@ -125,11 +126,14 @@ export function createInkKoi(onFail) {
     if (fish[name]) return;
     const f = (fish[name] = {});
     const loadPart = async (part) => {
-      const img = await loadImage(`/koi/${name}-${part}.webp`);
-      f[part] = texture(0, img, gl.CLAMP_TO_EDGE);
+      const img = await loadImage(`/koi/${name}-${part}.webp`).catch((e) => {
+        if (part !== "fin-upper") throw e; // without this one, the other fin is mirrored
+      });
+      if (img) f[part] = texture(0, img, gl.CLAMP_TO_EDGE);
     };
     queue = queue
       .then(() => gl.isContextLost() || Promise.all(Object.keys(PARTS).map(loadPart)))
+      .then(() => (f.ready = true))
       .catch(onFail);
   }
 
@@ -217,7 +221,7 @@ export function createInkKoi(onFail) {
     flush(tex);
   }
 
-  function drawFins(tex, k, px) {
+  function drawFins(f, k, px) {
     const { x, y, w, h } = PARTS.fin;
     const p = along(FIN_ROOT.x);
     // The vector fins' flap, as a turn away from the painted angle.
@@ -233,7 +237,7 @@ export function createInkKoi(onFail) {
         const out = (fx * sin + fy * cos + FIN_ROOT.y) * px * side;
         vertex(p.x + p.tx * back - p.ty * out, p.y + p.ty * back + p.tx * out, u, v);
       }
-      flush(tex);
+      flush(side < 0 ? (f["fin-upper"] ?? f.fin) : f.fin);
     }
   }
 
@@ -257,11 +261,11 @@ export function createInkKoi(onFail) {
       gl.clear(gl.COLOR_BUFFER_BIT);
       for (const k of koi) {
         const f = fish[k.type.ink];
-        if (!f?.body || !f.tail || !f.fin) continue;
+        if (!f?.ready) continue;
         const spacing = 17 * S * k.size;
         const px = (spacing * BODY_JOINTS) / BODY; // CSS px per image px
         readSpine(k, spacing);
-        drawFins(f.fin, k, px);
+        drawFins(f, k, px);
         strip(f.body, PARTS.body, px);
         strip(f.tail, PARTS.tail, px);
       }

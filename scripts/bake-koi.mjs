@@ -15,7 +15,12 @@
  *   <fish>-tail.webp  256 x 256   wrist at x 42, y 128; the tail opens right.
  *   <fish>-fin.webp   256 x 224   the big fin on the lower side. Its root (where
  *                                 it meets the body) at x 26, y 26; it opens
- *                                 right and down. The other side is mirrored.
+ *                                 right and down.
+ *   <fish>-fin-upper.webp         the fin on the upper side. Same size, and drawn
+ *                                 the same way up as the other: root at x 26,
+ *                                 y 26, opening right and down. The page flips
+ *                                 it. Optional: without it the page mirrors
+ *                                 <fish>-fin.webp.
  *
  *   Black ink and red on white. White means bare paper. Paint the inside of the
  *   fish white, not transparent: that is what hides a koi swimming underneath.
@@ -35,15 +40,12 @@ import sharp from "sharp";
 const OUT = fileURLToPath(new URL("../static/koi/", import.meta.url));
 const PAINTER = readFileSync(new URL("./koi-painter.js", import.meta.url), "utf8");
 
-// The mockup's six fish and their seeds.
-const FISH = { kohaku: 8, tancho: 5, showa: 3, sumi: 12, kohaku2: 7, bekko: 10 };
-const BODY_LENGTH = 640;
-const NOSE = [100, 300]; // where the nose lands on the painting canvas
 // Crop boxes relative to the nose: left, top, width, height.
 const PARTS = {
   body: [-45, -96, 736, 192],
   tail: [598, -128, 256, 256],
   fin: [124, 34, 256, 224],
+  "fin-upper": [124, 34, 256, 224], // measured upside down
 };
 const MAX_KB = 600;
 
@@ -51,7 +53,7 @@ mkdirSync(OUT, { recursive: true });
 const browser = await chromium.launch({ channel: "chrome", headless: true });
 try {
   const page = await browser.newPage();
-  await page.addScriptTag({ content: `const S = 2, W = 1100, H = 600;\n${PAINTER}` });
+  await page.addScriptTag({ content: PAINTER });
   const save = async (name, b64, width, height, channels, options) => {
     const file = `${OUT}${name}.webp`;
     await sharp(Buffer.from(b64, "base64"), { raw: { width, height, channels } })
@@ -61,32 +63,32 @@ try {
   };
 
   let total = 0;
-  for (const [kind, s] of Object.entries(FISH)) {
+  for (const kind of await page.evaluate(() => NAMES)) {
     const parts = await page.evaluate(
-      ({ kind, s, L, NOSE, PARTS }) => {
-        for (const l of Object.values(LAYERS)) {
-          l.ink.fill(0);
-          l.red.fill(0);
-        }
-        koi({ x: (NOSE[0] + 0.55 * L) / S, y: NOSE[1] / S, L: L / S, s, kind });
+      ({ kind, PARTS }) => {
+        const { w: W, h: H, nose } = PAGE;
         const out = {};
+        let body;
         for (const [part, [left, top, w, h]] of Object.entries(PARTS)) {
-          const { ink, red, cover } = LAYERS[part];
-          const px = new Uint8Array(w * h * 4);
+          const { t, cover } = paintPart(kind, part);
+          if (part === "body") body = t;
+          const px = new Uint8Array(w * h * 4).fill(255);
           let edge = 0;
           for (let y = 0; y < h; y++)
             for (let x = 0; x < w; x++) {
-              const X = x + NOSE[0] + left;
-              const Y = y + NOSE[1] + top;
-              const k = Math.min(3.3, ink[Y * W + X]);
-              const c = red[Y * W + X];
-              // What each pigment lets through of the paper's red, green, blue.
-              const t = [k * 0.99 + c * 0.17, k * 0.98 + c * 1.5, k * 0.93 + c * 2.05].map((d) =>
-                Math.exp(-d),
-              );
-              const a = Math.max(cover(X, Y), 1 - Math.min(...t));
+              const X = nose[0] + left + x;
+              const Y = part === "fin-upper" ? nose[1] - 1 - top - y : nose[1] + top + y;
               const i = (y * w + x) * 4;
-              for (let n = 0; n < 3; n++) px[i + n] = a ? 255 * (1 - (1 - t[n]) / a) + 0.5 : 255;
+              if (X < 0 || Y < 0 || X >= W || Y >= H) {
+                px[i + 3] = 0;
+                continue;
+              }
+              const q = Y * W + X;
+              const ink = t.subarray(q * 3, q * 3 + 3);
+              // The tail lies over the end of the body: tint its lines, don't blank them.
+              const c = part === "tail" ? cover[q] * Math.min(...body.subarray(q * 3, q * 3 + 3)) : cover[q];
+              const a = Math.min(1, Math.max(c, 1 - Math.min(...ink)));
+              for (let n = 0; n < 3; n++) px[i + n] = a ? Math.max(0, 255 * (1 - (1 - ink[n]) / a)) + 0.5 : 255;
               px[i + 3] = a * 255 + 0.5;
               if (!x || !y || x === w - 1 || y === h - 1) edge = Math.max(edge, px[i + 3]);
             }
@@ -97,7 +99,7 @@ try {
         }
         return out;
       },
-      { kind, s, L: BODY_LENGTH, NOSE, PARTS },
+      { kind, PARTS },
     );
     for (const [part, { b64, edge }] of Object.entries(parts)) {
       assert(edge < 26, `${kind}-${part} is cut off at its border (alpha ${edge})`);
