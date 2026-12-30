@@ -1,5 +1,5 @@
 // Makes the 480px and 960px WebP copies of the photos in static/about that
-// PolaroidImage's srcset asks for. Run `npm run about-images` after adding one.
+// HighlightItem's srcset asks for. Run `npm run about-images` after adding one.
 import { readdir } from "node:fs/promises";
 import sharp from "sharp";
 

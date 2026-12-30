@@ -92,6 +92,7 @@ their servers rather than copied, and a tracking request for each download.
 | `npm run check` | `svelte-check` |
 | `npm run about-images` | Make the WebP copies of the photos in `static/about/` |
 | `node --test src/lib/server/cache.test.js` | Test the server cache |
+| `node --test src/lib/components/about/layout.test.js` | Test the scrapbook layout |
 | `node scripts/perf-home.mjs` | Frame times of the koi pond |
 | `node scripts/perf-lighthouse.mjs` | Lighthouse runs |
 | `node scripts/perf-shots.mjs <outDir>` | Screenshots of the pages, light and dark |

@@ -28,12 +28,15 @@ test("short neighbours share a row, wide ones do not", () => {
 });
 
 test("an entry without photos stands alone as text", () => {
-  assert.deepEqual(shape([entry("2020", undefined), entry("2020", [wide])]), ["text", "beside"]);
+  assert.deepEqual(shape([entry("2020", undefined), entry("2020", [wide])]), ["bare", "beside"]);
 });
 
 test("the year is printed once, and not repeated as a title", () => {
   const [a, b, c] = layout([entry("2020", [wide]), entry("2020", [wide]), entry("Childhood", [wide], "Childhood.")]).flat();
   assert.deepEqual([a.when, b.when, c.when, c.title], ["2020", null, "Childhood", null]);
+  // A second one must keep its title, or it has no heading at all.
+  const twice = layout([entry("Childhood", [wide], "Childhood"), entry("Childhood", [wide], "Childhood")]).flat();
+  assert.deepEqual(twice.map((e) => e.when ?? e.title), ["Childhood", "Childhood"]);
 });
 
 test("on phones big sets break into two even rows", () => {

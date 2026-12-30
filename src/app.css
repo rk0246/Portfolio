@@ -408,10 +408,14 @@ html[data-theme="dark"] .print {
   isolation: isolate; /* so a later entry's prints lie over an earlier one's */
   margin-top: 56px;
 }
+.scrap-text {
+  overflow-wrap: anywhere; /* a long word must not run under the prints */
+}
 .scrap-text > * + * {
   margin-top: 18px;
 }
 .scrap-year {
+  flex-shrink: 0; /* the title gives way, never the year */
   margin-left: -0.04em;
   font-size: clamp(4rem, 9.6vw, 7rem);
   font-weight: 800;
@@ -428,6 +432,9 @@ html[data-theme="dark"] .print {
 }
 .scrap-word + div {
   margin-top: 6px;
+}
+.scrap-word + div:has(> h3) {
+  margin-top: 14px;
 }
 .scrap-caption {
   max-width: 48ch;
@@ -465,7 +472,7 @@ html[data-theme="dark"] .print {
     max-width: calc(var(--sum) * 460px); /* one tall photo would fill the screen */
   }
   .scrap-prints .print {
-    flex-basis: calc(var(--phone) - 2 * var(--pad));
+    flex-basis: calc(var(--phone) * 0.88); /* room for the borders; growing by shape does the rest */
   }
   .scrap-prints .print-start {
     margin-left: 0;
@@ -518,6 +525,23 @@ html[data-theme="dark"] .print {
   }
   .scrap-lap > .scrap-text {
     padding-top: 40px; /* clear of the prints above */
+  }
+}
+
+@media (max-width: 1023px) {
+  /* A started clip takes a row of its own: under 120px wide it has no pause button. */
+  .scrap-prints:has(.playing) {
+    flex-wrap: wrap;
+  }
+  .scrap-prints .print:has(> .playing) {
+    --wide: min(260px, 100% - 2 * var(--pad));
+    flex: 0 0 var(--wide);
+    margin: 6px calc(100% - var(--wide) - 2 * var(--pad)) 0 0;
+  }
+}
+@media (min-width: 640px) and (max-width: 1023px) {
+  .scrap-beside .scrap-word {
+    font-size: min(clamp(2.75rem, 5.6vw, 4rem), 6.5cqi);
   }
 }
 

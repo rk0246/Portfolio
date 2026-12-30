@@ -55,8 +55,8 @@ export function layout(items) {
       /** The year (or "Childhood") is printed once, by its first entry. */
       when: first ? item.when : null,
       alone: first && item.when !== items[index + 1]?.when,
-      title: stem(item.title) === item.when ? null : stem(item.title),
-      place: sum === 0 ? "text" : sum >= FULL_MIN ? "full" : "beside",
+      title: first && stem(item.title) === item.when ? null : stem(item.title),
+      place: sum === 0 ? "bare" : sum >= FULL_MIN ? "full" : "beside",
       /** Share of the width the prints take when they sit beside the text. */
       part: Math.min(0.62, Math.max(0.28, sum * 0.33)),
     };
@@ -102,7 +102,8 @@ export function layout(items) {
             `(min-width: 1152px) ${Math.round(CONTENT * wide * share)}px`,
             `(min-width: 1024px) ${Math.round(100 * wide * share)}vw`,
             `(min-width: 640px) ${Math.round(100 * narrow * share)}vw`,
-            `${Math.round(100 * phone)}vw`,
+            // app.css caps a phone row at 460px per unit of `sum`.
+            `min(${Math.round(100 * phone)}vw, ${Math.round(460 * e.sum * phone)}px)`,
           ].join(", "),
         };
         n++;

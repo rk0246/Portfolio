@@ -4,9 +4,10 @@
  * To add one, copy an object below and put it where it belongs in the order
  * (the page renders this array top to bottom; it does not sort). That is all: the
  * page works the layout out from how many photos and videos an entry has and
- * their shapes. Three or four get the full width under their text, one or two sit
- * beside it, and two short entries next to each other share a row. The rules are
- * in src/lib/components/about/layout.js.
+ * their shapes. A wide set (four tall photos, or two landscape ones) fills the
+ * page under its text; a narrower one (one photo, or a tall and a landscape one)
+ * sits beside it. On large screens two short entries next to each other share a
+ * row. The rules are in src/lib/components/about/layout.js.
  *
  * `when` is a year, or words such as "Childhood". It is printed once, large, by
  * the first of the entries that have it, so keep those together. If the title says
