@@ -27,7 +27,7 @@
  * below (`drawKoi`) remain for ?koi=vector, and for browsers without WebGL 2.
  */
 
-import { createInkKoi, dabWidth, loadImage, paintDabs, tintPaper } from "./inkKoi.js";
+import { createInkKoi, FOODS, loadImage, paintPellets, pelletWidth, tintPaper } from "./inkKoi.js";
 
 /* ---------- tuning: how the koi move ----------
    Lengths are px on a 1440 px wide screen; speeds are px/s there for a
@@ -164,7 +164,6 @@ const THEMES = {
     bgIn: "#f7f9f9",
     bgOut: "#eef2f3",
     paper: [240, 238, 229],
-    dab: [30, 27, 25],
     paperShade: [66, 58, 50], // `shade` below turns greenish on warm paper
     shadow: "rgba(30, 50, 60, 0.12)",
     // Water shading: lit slopes in `hi`, shaded slopes in `shade`. Slopes
@@ -181,7 +180,6 @@ const THEMES = {
     bgIn: "#101619",
     bgOut: "#070a0b",
     paper: [21, 20, 19],
-    dab: [227, 223, 212], // pale, like the black ink on the koi
     paperShade: [0, 0, 0],
     shadow: "rgba(0, 0, 0, 0.4)",
     // Anything light reads loud on a dark pond: highlights are a dim
@@ -371,10 +369,13 @@ export function startPond(canvas) {
   let theme = THEMES.light;
   let bg = null;
 
-  const wantsVector = new URLSearchParams(window.location.search).get("koi") === "vector";
+  const query = new URLSearchParams(window.location.search);
+  const wantsVector = query.get("koi") === "vector";
+  // Rough version only: ?food=1, 2 or 3 picks a candidate.
+  const food = { 1: FOODS.grain, 2: FOODS.roe, 3: FOODS.rice }[query.get("food")] ?? FOODS.grain;
   let ink = wantsVector ? null : createInkKoi(dropInk); // null = vector koi
   let grain = null; // the paper's fibre tile, once loaded
-  let dabs = []; // the food, as ink; repainted with the theme
+  let pelletArt = []; // the painted food; its ring of paper follows the theme
   function dropInk() {
     if (!ink) return;
     ink.destroy();
@@ -437,7 +438,7 @@ export function startPond(canvas) {
   function paintBg() {
     if (ink) {
       bg = `rgb(${theme.paper})`;
-      dabs = paintDabs(theme.dab, theme.paper);
+      pelletArt = paintPellets(food, theme.paper);
       if (!grain) return;
       const tile = tintPaper(grain, theme.paper);
       bg = ctx.createPattern(tile, "repeat");
@@ -850,9 +851,10 @@ export function startPond(canvas) {
       const bob = Math.sin(p.age * 2.4 + p.seed);
       ctx.globalAlpha = clamp((PELLET_LIFE - p.age) / 2, 0, 1);
       if (ink) {
-        const w = dabWidth(r);
-        const dab = dabs[Math.floor(p.seed) % dabs.length];
-        ctx.drawImage(dab, p.x - w / 2, p.y + bob - w / 2, w, w);
+        // Nearly one size: p.r varies by a third, these by a tenth.
+        const w = pelletWidth((3.4 * S + p.r * 0.3) * s);
+        const art = pelletArt[Math.floor((p.seed / TAU) * pelletArt.length) % pelletArt.length];
+        ctx.drawImage(art, p.x - w / 2, p.y + bob - w / 2, w, w);
         continue;
       }
       ctx.fillStyle = "rgba(32, 48, 56, 0.18)";

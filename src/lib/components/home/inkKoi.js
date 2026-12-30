@@ -303,43 +303,68 @@ export function tintPaper(grain, base) {
 
 /* ----- food ----- */
 
-const DAB = 64; // px, a dab's square image
-const DAB_R = 16; // px, the ink inside it; the rest is the pale ring
+const PELLET = 64; // px, a pellet's square image
+const PELLET_R = 16; // px, the pellet inside it; the rest is the pale ring
 
-/** One dab of ink as RGBA bytes. The ring of bare paper round it is what shows
-    on a dark koi; on paper it disappears. */
-export function dabPixels(ink, paper, n) {
-  const px = new Uint8ClampedArray(DAB * DAB * 4);
-  const fade = (from, to, x) => {
-    const t = Math.min(1, Math.max(0, (to - x) / (to - from)));
+/** The three foods on trial. `long` is length over width; `edge` is the
+    second, darker stroke: a thin outline, or a crescent on the side away from
+    the light. Flat paint, no soft shading: that turns them into beads. */
+export const FOODS = {
+  grain: { fill: [232, 188, 104], edge: [176, 118, 44], long: 1.1, alpha: 1 },
+  roe: { fill: [226, 74, 48], edge: [176, 28, 16], long: 1, alpha: 0.86, glint: true },
+  rice: { fill: [252, 249, 240], edge: [38, 35, 34], long: 1.55, alpha: 1, outline: true },
+};
+
+/** One pellet as RGBA bytes. The ring of bare paper round it is what parts it
+    from a koi of its own colour; on paper the ring disappears. */
+export function pelletPixels({ fill, edge, long, alpha, glint, outline }, paper, n) {
+  const px = new Uint8ClampedArray(PELLET * PELLET * 4);
+  const ramp = (from, to, x) => {
+    const t = Math.min(1, Math.max(0, (x - from) / (to - from)));
     return t * t * (3 - 2 * t);
   };
-  for (let i = 0; i < DAB * DAB; i++) {
-    const x = ((i % DAB) + 0.5 - DAB / 2) / DAB_R;
-    const y = (Math.floor(i / DAB) + 0.5 - DAB / 2) / DAB_R;
-    const a = Math.atan2(y, x);
-    const d = Math.hypot(x, y);
-    const wobble = (n) => 0.08 * Math.sin(2 * a + n * 2.4) + 0.06 * Math.sin(3 * a + n * 4.1) + 0.04 * Math.sin(5 * a + n);
-    const core = fade(0.6, 1.2, d / (1 + wobble(n)));
-    // The ink pools to one side, and bleeds faintly past its edge.
-    const dab = core * (0.88 + 0.1 * Math.min(1, d) * Math.sin(a + n)) + 0.15 * (1 - core) * fade(0.9, 1.6, d);
-    const ring = 0.8 * (1 - dab) * fade(1, 1.7, d / (1 + wobble(n + 3)));
-    const alpha = dab + ring;
-    for (let c = 0; c < 3; c++) px[i * 4 + c] = alpha ? (ink[c] * dab + paper[c] * ring) / alpha : 0;
-    px[i * 4 + 3] = alpha * 255;
+  const lie = n * 2.4; // which way it lies; the light always comes from the upper left
+  const cos = Math.cos(lie);
+  const sin = Math.sin(lie);
+  const a = Math.sqrt(long); // half length and half width, for the same area
+  for (let i = 0; i < PELLET * PELLET; i++) {
+    const x = ((i % PELLET) + 0.5 - PELLET / 2) / PELLET_R;
+    const y = (Math.floor(i / PELLET) + 0.5 - PELLET / 2) / PELLET_R;
+    const u = (x * cos + y * sin) / a;
+    const v = (y * cos - x * sin) * a;
+    const hand = 0.025 * Math.sin(2 * Math.atan2(v, u) + n * 1.7); // round, but not a compass circle
+    const d = Math.hypot(u, v) / (1 + hand);
+    const body = (1 - ramp(0.93, 1.07, d)) * alpha;
+    const turn = Math.atan2(v, u);
+    const bristle = Math.sin(v * 11 + n * 5 + Math.sin(u * 3)); // along the stroke
+    // The outline thins out where the brush lifts; the crescent runs dry inward.
+    const dark = outline
+      ? ramp(0.76, 0.86, d + 0.1 * Math.min(0, 0.55 + Math.sin(turn + n * 2)))
+      : ramp(0.74, 0.88, Math.hypot(x + 0.24, y + 0.24) + 0.07 * bristle) * 0.85 + 0.1 * Math.max(0, bristle);
+    // A fleck the brush left bare.
+    const shine = glint ? 0.8 * (1 - ramp(0.17, 0.27, Math.hypot((x + 0.36) * 0.8 + (y + 0.34) * 0.6, ((y + 0.34) * 0.8 - (x + 0.36) * 0.6) * 1.7))) : 0;
+    const ring = 0.85 * (1 - body) * (1 - ramp(1.1, 1.5, d));
+    const all = body + ring;
+    for (let c = 0; c < 3; c++) {
+      let ink = fill[c] + (edge[c] - fill[c]) * dark;
+      ink += (255 - ink) * shine;
+      px[i * 4 + c] = all ? (ink * body + paper[c] * ring) / all : 0;
+    }
+    px[i * 4 + 3] = all * 255;
   }
   return px;
 }
 
-/** Six dabs, no two the same shape, each drawn once to its own canvas. */
-export function paintDabs(ink, paper) {
-  return Array.from({ length: 6 }, (_, n) => {
+/** Eight pellets, each lying its own way, drawn once to their own canvases. */
+export function paintPellets(food, paper) {
+  return Array.from({ length: 8 }, (_, n) => {
     const canvas = document.createElement("canvas");
-    canvas.width = canvas.height = DAB;
-    canvas.getContext("2d").putImageData(new ImageData(dabPixels(ink, paper, n), DAB), 0, 0);
+    canvas.width = canvas.height = PELLET;
+    const image = new ImageData(pelletPixels(food, paper, n), PELLET);
+    canvas.getContext("2d").putImageData(image, 0, 0);
     return canvas;
   });
 }
 
-/** Width to draw a dab at, so its ink has radius `r`. */
-export const dabWidth = (r) => (r * DAB) / DAB_R;
+/** Width to draw a pellet's image at, so the pellet has radius `r`. */
+export const pelletWidth = (r) => (r * PELLET) / PELLET_R;
