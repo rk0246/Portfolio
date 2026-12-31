@@ -27,7 +27,7 @@
  * below (`drawKoi`) remain for ?koi=vector, and for browsers without WebGL 2.
  */
 
-import { createInkKoi, FOODS, loadImage, paintPellets, pelletWidth, tintPaper } from "./inkKoi.js";
+import { createInkKoi, FOOD, loadImage, paintPellets, pelletWidth, tintPaper } from "./inkKoi.js";
 
 /* ---------- tuning: how the koi move ----------
    Lengths are px on a 1440 px wide screen; speeds are px/s there for a
@@ -371,8 +371,6 @@ export function startPond(canvas) {
 
   const query = new URLSearchParams(window.location.search);
   const wantsVector = query.get("koi") === "vector";
-  // Rough version only: ?food=1, 2 or 3 picks a candidate.
-  const food = { 1: FOODS.grain, 2: FOODS.roe, 3: FOODS.rice }[query.get("food")] ?? FOODS.grain;
   let ink = wantsVector ? null : createInkKoi(dropInk); // null = vector koi
   let grain = null; // the paper's fibre tile, once loaded
   let pelletArt = []; // the painted food; its ring of paper follows the theme
@@ -438,7 +436,7 @@ export function startPond(canvas) {
   function paintBg() {
     if (ink) {
       bg = `rgb(${theme.paper})`;
-      pelletArt = paintPellets(food, theme.paper);
+      pelletArt = paintPellets(theme === THEMES.dark ? FOOD.dark : FOOD.light, theme.paper);
       if (!grain) return;
       const tile = tintPaper(grain, theme.paper);
       bg = ctx.createPattern(tile, "repeat");
@@ -800,7 +798,7 @@ export function startPond(canvas) {
         r: (3.4 + Math.random() * 1.4) * S,
         age: -0.001 - Math.random() * 0.22,
         eaten: -1,
-        seed: Math.random() * TAU,
+        seed: ((i + Math.random()) / 8) * TAU, // deals the eight paintings out, so all three colours show
       });
     }
     if (pellets.length > PELLET_MAX) pellets.splice(0, pellets.length - PELLET_MAX);

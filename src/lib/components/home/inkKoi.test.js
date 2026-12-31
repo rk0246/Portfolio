@@ -1,32 +1,37 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { FOODS, pelletPixels } from "./inkKoi.js";
+import { FOOD, pelletPixels } from "./inkKoi.js";
 
 const PAPERS = { light: [240, 238, 229], dark: [21, 20, 19] };
-const luma = ([r, g, b]) => 0.3 * r + 0.59 * g + 0.11 * b;
 
-for (const [name, food] of Object.entries(FOODS))
-  test(`${name}: a round or short pellet in a ring of paper, clear at its border`, () => {
-    for (const paper of Object.values(PAPERS))
-      for (let n = 0; n < 8; n++) {
-        const px = pelletPixels(food, paper, n);
-        const at = (x, y) => px.subarray((y * 64 + x) * 4, (y * 64 + x) * 4 + 4);
-        assert(at(32, 32)[3] > 200 && luma(at(32, 32)) > 90, `${n}: solid and not dark in the middle`);
-        // Walk out from the centre: how far the pellet reaches each way, then its ring.
-        const reach = [];
-        for (let a = 0; a < 36; a++) {
-          const p = (d) => at(...[Math.cos, Math.sin].map((f) => Math.floor(32 + d * f((a * Math.PI) / 18))));
-          let d = 0;
-          while (d < 31 && p(d)[3] > 0.95 * 255 * food.alpha) d += 0.5;
-          reach.push(d);
+for (const [theme, paper] of Object.entries(PAPERS))
+  test(`${theme}: small pellets in a ring of paper, all three colours in the smallest scatter`, () => {
+    const seen = new Set();
+    for (let n = 0; n < 8; n++) {
+      const px = pelletPixels(FOOD[theme], paper, n);
+      const mean = [0, 0, 0];
+      let body = 0;
+      let ring = 0;
+      for (let i = 0; i < px.length; i += 4) {
+        const x = (i / 4) % 64;
+        const y = Math.floor(i / 4 / 64);
+        if (x % 63 === 0 || y % 63 === 0) assert(px[i + 3] < 8, `${n}: clear at its border`);
+        if (px[i + 3] < 200) continue;
+        if ([0, 1, 2].every((c) => Math.abs(px[i + c] - paper[c]) < 12)) ring++;
+        else {
+          body++;
+          for (let c = 0; c < 3; c++) mean[c] += px[i + c];
         }
-        const long = Math.max(...reach) / Math.min(...reach);
-        assert(long < 1.85, `${n}: never long (${long})`);
-        let ring = 0;
-        for (let i = 0; i < px.length; i += 4)
-          if (px[i + 3] > 60 && [0, 1, 2].every((c) => Math.abs(px[i + c] - paper[c]) < 6)) ring++;
-        assert(ring > 100, `${n}: ring of paper (${ring} px)`);
-        for (let i = 0; i < 64; i++)
-          for (const p of [at(i, 0), at(i, 63), at(0, i), at(63, i)]) assert(p[3] < 8, `${n}: border`);
       }
+      // The image is 16 px wide on a 1440 px page, so 4 image px make one.
+      const across = Math.sqrt((body * 4) / Math.PI) / 4;
+      assert(across > 6.5 && across < 9.5, `${n}: size (${across} px)`);
+      assert(ring > 100, `${n}: ring of paper (${ring} px)`);
+      const far = FOOD[theme].map((hex) =>
+        Math.hypot(...mean.map((v, c) => v / body - parseInt(hex.slice(1 + c * 2, 3 + c * 2), 16))),
+      );
+      assert(Math.min(...far) < 40, `${n}: keeps its colour (${far})`);
+      if (n < 6) seen.add(far.indexOf(Math.min(...far))); // a drop is six pellets at least, dealt in order
+    }
+    assert.equal(seen.size, 3);
   });

@@ -304,67 +304,94 @@ export function tintPaper(grain, base) {
 /* ----- food ----- */
 
 const PELLET = 64; // px, a pellet's square image
-const PELLET_R = 16; // px, the pellet inside it; the rest is the pale ring
+const PELLET_R = 18.5; // px, an average pellet's radius in it; the rest is the ring
 
-/** The three foods on trial. `long` is length over width; `edge` is the
-    second, darker stroke: a thin outline, or a crescent on the side away from
-    the light. Flat paint, no soft shading: that turns them into beads. */
-export const FOODS = {
-  grain: { fill: [232, 188, 104], edge: [176, 118, 44], long: 1.1, alpha: 1 },
-  roe: { fill: [226, 74, 48], edge: [176, 28, 16], long: 1, alpha: 0.86, glint: true },
-  rice: { fill: [252, 249, 240], edge: [38, 35, 34], long: 1.55, alpha: 1, outline: true },
+/** Mixed pellets: tan, brick red, olive green. The light red is darker than the
+    koi's, or it gets lost over a red patch. */
+export const FOOD = {
+  light: ["#d6a344", "#9a352b", "#7f9148"],
+  dark: ["#e0b25a", "#cf5c48", "#93a65c"],
 };
 
-/** One pellet as RGBA bytes. The ring of bare paper round it is what parts it
-    from a koi of its own colour; on paper the ring disappears. */
-export function pelletPixels({ fill, edge, long, alpha, glint, outline }, paper, n) {
+const ramp = (from, to, x) => {
+  const t = Math.min(1, Math.max(0, (x - from) / (to - from)));
+  return t * t * (3 - 2 * t);
+};
+const hash = (x, y, seed) => {
+  let h = Math.imul(x, 374761393) ^ Math.imul(y, 668265263) ^ Math.imul(seed, 1274126177);
+  h = Math.imul(h ^ (h >>> 13), 1274126177);
+  return ((h ^ (h >>> 16)) >>> 0) / 4294967296;
+};
+/** Smooth random values, -0.5 to 0.5. */
+const noise = (x, y, seed) => {
+  const ix = Math.floor(x);
+  const iy = Math.floor(y);
+  const fx = ramp(0, 1, x - ix);
+  const row = (j) => hash(ix, j, seed) * (1 - fx) + hash(ix + 1, j, seed) * fx;
+  const top = row(iy);
+  return top + (row(iy + 1) - top) * ramp(0, 1, y - iy) - 0.5;
+};
+
+/** Pellet `n` of eight as RGBA bytes: one flat dab of a dry brush, round or a
+    short stick. The ring of bare paper round it is what parts it from a koi of
+    its own colour; on paper the ring disappears. */
+export function pelletPixels(colours, paper, n) {
   const px = new Uint8ClampedArray(PELLET * PELLET * 4);
-  const ramp = (from, to, x) => {
-    const t = Math.min(1, Math.max(0, (x - from) / (to - from)));
-    return t * t * (3 - 2 * t);
-  };
-  const lie = n * 2.4; // which way it lies; the light always comes from the upper left
-  const cos = Math.cos(lie);
-  const sin = Math.sin(lie);
-  const a = Math.sqrt(long); // half length and half width, for the same area
-  for (let i = 0; i < PELLET * PELLET; i++) {
-    const x = ((i % PELLET) + 0.5 - PELLET / 2) / PELLET_R;
-    const y = (Math.floor(i / PELLET) + 0.5 - PELLET / 2) / PELLET_R;
-    const u = (x * cos + y * sin) / a;
-    const v = (y * cos - x * sin) * a;
-    const hand = 0.025 * Math.sin(2 * Math.atan2(v, u) + n * 1.7); // round, but not a compass circle
-    const d = Math.hypot(u, v) / (1 + hand);
-    const body = (1 - ramp(0.93, 1.07, d)) * alpha;
-    const turn = Math.atan2(v, u);
-    const bristle = Math.sin(v * 11 + n * 5 + Math.sin(u * 3)); // along the stroke
-    // The outline thins out where the brush lifts; the crescent runs dry inward.
-    const dark = outline
-      ? ramp(0.76, 0.86, d + 0.1 * Math.min(0, 0.55 + Math.sin(turn + n * 2)))
-      : ramp(0.74, 0.88, Math.hypot(x + 0.24, y + 0.24) + 0.07 * bristle) * 0.85 + 0.1 * Math.max(0, bristle);
-    // A fleck the brush left bare.
-    const shine = glint ? 0.8 * (1 - ramp(0.17, 0.27, Math.hypot((x + 0.36) * 0.8 + (y + 0.34) * 0.6, ((y + 0.34) * 0.8 - (x + 0.36) * 0.6) * 1.7))) : 0;
-    const ring = 0.85 * (1 - body) * (1 - ramp(1.1, 1.5, d));
-    const all = body + ring;
-    for (let c = 0; c < 3; c++) {
-      let ink = fill[c] + (edge[c] - fill[c]) * dark;
-      ink += (255 - ink) * shine;
-      px[i * 4 + c] = all ? (ink * body + paper[c] * ring) / all : 0;
+  const hex = colours[n % 3];
+  const fill = [1, 3, 5].map((c) => parseInt(hex.slice(c, c + 2), 16));
+  const seed = 101 + n;
+  const stick = [1, 3, 5, 6].includes(n);
+  // Sizes are in px on a 1440 px wide page, where the image is 16 px wide.
+  const long = stick ? 9.6 + hash(n, 1, 5) * 1.2 : 7.6 + hash(n, 1, 5) * 0.8;
+  const wide = stick ? 4.9 + hash(n, 2, 5) * 0.5 : 7.2 + hash(n, 2, 5) * 0.6;
+  const pow = stick ? 3.4 : 2.2; // squarer ends on a stick
+  const cos = Math.cos(n * 2.4); // which way it lies
+  const sin = Math.sin(n * 2.4);
+  for (let i = 0; i < px.length; i += 4) {
+    let inks = 0;
+    let all = 0;
+    const sum = [0, 0, 0];
+    // Four samples a pixel: the bristle marks are finer than one.
+    for (let k = 0; k < 4; k++) {
+      const ix = (((i / 4) % PELLET) + 0.25 + (k & 1) / 2) / 4 - 8;
+      const iy = (Math.floor(i / 4 / PELLET) + 0.25 + (k >> 1) / 2) / 4 - 8;
+      const x = ix * cos + iy * sin;
+      const y = iy * cos - ix * sin;
+      const out = (((Math.abs((2 * x) / long) ** pow + Math.abs((2 * y) / wide) ** pow) ** (1 / pow) - 1) * wide) / 2;
+      if (out > 3) continue;
+      const u = x / long + 0.5; // 0 to 1 along the stroke
+      const wobble = noise(x * 0.75, y * 0.75, seed) * 0.9;
+      const fine = noise(x * 2.6, y * 2.6, seed + 9);
+      const hair = noise(y * 3.4, u * 2.2, seed + 30);
+      const end = ramp(0.55, 1, u) * 0.4; // the brush runs dry here
+      const edge = out + (wobble + fine * 0.5) * 0.8 + end * (hair + 0.15) * 2.4;
+      const gap = ramp(0.74, 0.86, (hair + 0.5) * 0.74 + end * 0.5 + fine * 0.3) * 0.8;
+      const body = (1 - ramp(-0.12, 0.2, edge)) * (1 - gap);
+      // Uneven pigment, along the stroke only: a light spot or a lit side
+      // would turn it into a bead.
+      const tone = noise(y * 1.1, u * 1.3, seed + 20) * 0.36 + hair * 0.07;
+      inks += body;
+      all += Math.max(body, 1 - ramp(0.85, 1.05, out + wobble + fine * 0.35));
+      for (let c = 0; c < 3; c++)
+        sum[c] += body * (tone > 0 ? fill[c] + ([255, 246, 228][c] - fill[c]) * tone : fill[c] * (1 + tone * 0.75));
     }
-    px[i * 4 + 3] = all * 255;
+    if (!all) continue;
+    for (let c = 0; c < 3; c++) px[i + c] = (sum[c] + paper[c] * (all - inks)) / all;
+    px[i + 3] = (all / 4) * 255;
   }
   return px;
 }
 
-/** Eight pellets, each lying its own way, drawn once to their own canvases. */
-export function paintPellets(food, paper) {
+/** The eight pellets, each lying its own way, drawn once to their own canvases. */
+export function paintPellets(colours, paper) {
   return Array.from({ length: 8 }, (_, n) => {
     const canvas = document.createElement("canvas");
     canvas.width = canvas.height = PELLET;
-    const image = new ImageData(pelletPixels(food, paper, n), PELLET);
+    const image = new ImageData(pelletPixels(colours, paper, n), PELLET);
     canvas.getContext("2d").putImageData(image, 0, 0);
     return canvas;
   });
 }
 
-/** Width to draw a pellet's image at, so the pellet has radius `r`. */
+/** Width to draw a pellet's image at, so an average pellet has radius `r`. */
 export const pelletWidth = (r) => (r * PELLET) / PELLET_R;
