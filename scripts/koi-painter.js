@@ -39,7 +39,7 @@ const smooth = (a, b, x) => { x = clamp((x - a) / (b - a)); return x * x * (3 - 
 // ---------- the brush ----------
 const PAPER = [240, 238, 229];
 // what full-strength ink lets through of the paper, per channel
-const INK = { k: [23, 22, 26], r: [203, 38, 20] };
+const INK = { k: [23, 22, 26], r: [203, 38, 20], o: [226, 88, 8] };
 const LOG = Object.fromEntries(Object.entries(INK).map(([k, c]) => [k, c.map((v, i) => Math.log(v / PAPER[i]))]));
 
 // A stroke is a path of [x, y, width]. Every bristle runs the full path, carries its own ink,
@@ -121,6 +121,8 @@ const ray = (x, y, ang, len, w, curl, o) => {
 // line strokes get their pressure exaggerated: thin stays thin, thick gets thicker
 const K = (pts, o) => [pts.map(([x, y, w]) => [x, y, w > 6 && w < 21 ? w + (w - 6) * .8 : w]), { tone: 1.3, ...o }];
 const R = (pts, o) => [pts, { ink: 'r', tone: .95, wet: 1.12, dry: .45, pool: .3, fray: .7, ...o }];
+// the orange: a wash as wide as the fish
+const O = (pts, o) => [pts, { ink: 'o', tone: .9, wet: 1.2, dry: .62, pool: .24, fray: .5, blunt: .25, wob: .07, ...o }];
 const eye = (x, y, w, a = 0) => [[[x - w * .7, y * .8 - a, w * .5], [x, y * .8, w * 1.25], [x + w * .8, y * .8 + a, w * .45]], { tone: 1.4, dry: 0, wet: 1.5, fray: 0, blunt: .3, wob: .3 }];
 const hair = (...pts) => K(pts, { tone: .85, dry: .25, wet: 1.2, fray: .2, wob: .3 });
 
@@ -221,6 +223,23 @@ const FISH = {
     eye(56, -45, 12, 2), eye(52, 46, 14, 0),
     hair([4, -24, 3], [-16, -36, 3], [-18, -56, 1.5]), hair([4, 24, 4], [-8, 42, 3], [-24, 52, 1.5]),
   ],
+  orenji: [
+    ray(152, -68, -56, 128, 46, 16, { ink: 'o', tone: .55, side: -.3 }), ray(160, -70, -72, 108, 18, 18, { tone: .5, side: -.4 }),
+    ray(154, 70, 50, 128, 48, -14, { ink: 'o', tone: .55, side: .3 }), ray(152, 70, 70, 116, 20, -14, { tone: .55, side: .4 }),
+    ray(646, -4, -26, 178, 44, 8, { ink: 'o', tone: .65, side: -.3, dry: .6 }), ray(646, 6, 26, 168, 46, -6, { ink: 'o', tone: .6, side: .3, dry: .6 }),
+    ray(648, -8, -36, 168, 18, 10, { tone: .6, dry: .7 }), ray(648, 8, 36, 160, 20, -8, { tone: .55, dry: .7 }),
+    O([[-22, 2, 40], [6, 1, 70], [44, 0, 102], [104, -1, 130], [200, -2, 148], [310, 0, 130], [430, 1, 98], [550, 0, 68], [684, 0, 42]]),
+    K([[0, 12, 6], [3, -16, 17], [38, -50, 15], [110, -67, 4]]),
+    K([[132, -72, 6], [236, -73, 13], [352, -60, 20], [470, -41, 6]], { dry: .8 }),
+    K([[520, -35, 4], [600, -26, 13], [668, -21, 6]], { dry: .6 }),
+    K([[5, 22, 8], [24, 47, 12], [70, 64, 19], [140, 73, 6]]),
+    K([[204, 76, 5], [270, 73, 9], [392, 54, 17], [500, 39, 5]], { dry: .75 }), K([[548, 34, 4], [612, 27, 10], [664, 21, 5]], { dry: .6 }),
+    K([[252, 0, 6], [330, -4, 16], [404, -2, 11], [500, 2, 3]], { dry: .55 }),
+    K([[120, 60, 5], [140, 42, 10], [132, 16, 3]]), K([[122, -62, 3], [138, -46, 7], [134, -30, 3]]),
+    ray(356, 62, 36, 62, 16, -18, { tone: .6 }),
+    eye(54, -46, 13, 1), eye(52, 47, 13, -1),
+    hair([5, -20, 4], [-12, -32, 3], [-20, -56, 1.5]), hair([5, 24, 3], [-12, 38, 3], [-16, 60, 1.5]),
+  ],
 };
 
 // The white inside of the fish: nose to wrist, [x, y, width]. The outline is broken on
@@ -230,7 +249,7 @@ const INSIDE = [[[2, 0, 34], [16, 0, 72], [44, 0, 100], [100, 0, 128], [200, 0, 
 // ---------- one image part ----------
 const WRIST = 650;
 // [how much the belly swells, how far the straight line wanders, how far the shoulders sit back]
-const BUILD = { kohaku: [.13, 5, 8], kohaku2: [.1, -6, -26], tancho: [.02, 4, 24], showa: [.19, -4, -8], sumi: [.16, 6, 14], bekko: [.08, -7, -20] };
+const BUILD = { kohaku: [.13, 5, 8], kohaku2: [.1, -6, -26], tancho: [.02, 4, 24], showa: [.19, -4, -8], sumi: [.16, 6, 14], bekko: [.08, -7, -20], orenji: [.11, -5, 32] };
 const NAMES = Object.keys(BUILD); // the order gives each fish its seed
 const build = (n, x, y) => {
   const [belly, wander, back] = BUILD[n], w = x => wander * Math.sin(x / 210 + belly * 9), f = clamp(x / WRIST);

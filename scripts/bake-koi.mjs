@@ -22,12 +22,12 @@
  *                                 it. Optional: without it the page mirrors
  *                                 <fish>-fin.webp.
  *
- *   Black ink and red on white. White means bare paper. Paint the inside of the
+ *   Black, red and orange ink on white. White means bare paper. Paint the inside of the
  *   fish white, not transparent: that is what hides a koi swimming underneath.
  *   Outside the fish is transparent. No paper texture and no shadow; the page
  *   adds the paper. Dark theme needs no second drawing: black turns pale there.
  *
- *   <fish>: kohaku, tancho, showa, sumi, kohaku2, bekko.
+ *   <fish>: kohaku, tancho, showa, sumi, kohaku2, bekko, orenji (all orange).
  *   paper.webp is the 512 x 512 seamless grain; mid grey (128) leaves the paper
  *   colour as it is.
  */

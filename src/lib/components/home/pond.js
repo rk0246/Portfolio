@@ -157,6 +157,12 @@ const TYPES = [
       { at: 7.6, off: -0.3, len: 1.6, wid: 0.8, c: C.white },
     ],
   },
+  {
+    // 7. all orange
+    ink: "orenji",
+    body: C.orange,
+    patches: [],
+  },
 ];
 
 const THEMES = {
@@ -615,13 +621,14 @@ export function startPond(canvas) {
   }
 
   function initKoi() {
-    const count = W < 768 ? 4 : 6;
+    const extra = wantsVector ? 0 : 1; // the orange one, on phones too
+    const count = (W < 768 ? 4 : 6) + extra;
     heat.fill(0);
     koi = [];
     // One at a time, so each spawn point accounts for the ones before it.
     for (let i = 0; i < count; i++) {
       const [x, y] = pick(null, 0, 0);
-      const k = makeKoi(i, x, y, S);
+      const k = makeKoi(extra && i === count - 1 ? TYPES.length - 1 : i, x, y, S);
       koi.push(k);
       ink?.load(k.type.ink);
     }

@@ -57,6 +57,12 @@ void main() {
     float red = smoothstep(0., .72, 1. - g);
     float black = clamp((1. - t.r / pow(g, .128)) * 1.04, 0., 1.);
     vec3 wash = mix(vec3(.66, .10, .05), vec3(.88, .27, .16), smoothstep(.08, .45, g));
+    // Orange ink stops far more blue than green; the red stops both. It keeps
+    // its own colour: over a dark page the red's wash would make it rust.
+    float b = min(1., t.b / t.r);
+    float orange = smoothstep(1.6, 2., log(b) / min(log(g), -.01)) * smoothstep(.12, .22, g); // g that low: a pool of red
+    wash = mix(wash, vec3(.95, .95 * g, .9 * b), orange);
+    red = mix(red, smoothstep(0., .72, 1. - b), orange);
     o = mix(mix(p, wash, red), vec3(.89, .875, .83), black);
   }
   color = vec4(o * c.a, c.a);
